@@ -42,8 +42,6 @@ class EconomyRepositoryImpl(
     private val MAX_COMBO_KEY = intPreferencesKey("eco_max_combo")
     private val GAMES_KEY = intPreferencesKey("eco_games_played")
     private val PRESTIGE_KEY = intPreferencesKey("eco_prestige")
-    private val DAILY_DATE_KEY = stringPreferencesKey("eco_daily_date")
-    private val DAILY_BEST_KEY = intPreferencesKey("eco_daily_best")
     private val SEEN_TYPES_KEY = stringSetPreferencesKey("eco_seen_bubble_types")
     private val ACHIEVEMENTS_KEY = stringSetPreferencesKey("eco_unlocked_achievements")
     private val POPS_TODAY_KEY = intPreferencesKey("eco_pops_today")
@@ -58,6 +56,17 @@ class EconomyRepositoryImpl(
     /** Serialises every read-modify-write so overlapping coin/stat updates can't lose each other. */
     private val writeLock = Mutex()
 
+    /**
+     * Completes when the first read from disk has finished (B5). Every write waits for it, so a
+     * write in the first moments after start can't save over the real values with defaults (0 coins).
+     */
+    private val loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
+
+    private suspend fun <T> locked(block: suspend () -> T): T {
+        loaded.await()
+        return writeLock.withLock { block() }
+    }
+
     private val _state = MutableStateFlow(EconomyState())
     override val state: kotlinx.coroutines.flow.StateFlow<EconomyState> = _state.asStateFlow()
 
@@ -67,7 +76,15 @@ class EconomyRepositoryImpl(
 
     private fun load() {
         CoroutineScope(Dispatchers.IO).launch {
-            val prefs = dataStore.data.firstOrNull() ?: return@launch
+            val prefs = try {
+                dataStore.data.firstOrNull()
+            } catch (e: Exception) {
+                null
+            }
+            if (prefs == null) {
+                loaded.complete(Unit) // nothing on disk (or unreadable): start from defaults
+                return@launch
+            }
             _state.value = EconomyState(
                 coins = prefs[COINS_KEY] ?: 0,
                 slowMoLevel = (prefs[SLOWMO_KEY] ?: 1).coerceIn(1, EconomyConfig.UPGRADE_MAX),
@@ -80,8 +97,6 @@ class EconomyRepositoryImpl(
                 maxCombo = prefs[MAX_COMBO_KEY] ?: 0,
                 gamesPlayed = prefs[GAMES_KEY] ?: 0,
                 prestigeLevel = prefs[PRESTIGE_KEY] ?: 0,
-                dailyDate = prefs[DAILY_DATE_KEY] ?: "",
-                dailyBest = prefs[DAILY_BEST_KEY] ?: 0,
                 seenBubbleTypes = prefs[SEEN_TYPES_KEY] ?: emptySet(),
                 unlockedAchievements = prefs[ACHIEVEMENTS_KEY] ?: emptySet(),
                 popsToday = prefs[POPS_TODAY_KEY] ?: 0,
@@ -93,28 +108,29 @@ class EconomyRepositoryImpl(
                 lastPlayDate = prefs[LAST_PLAY_KEY] ?: "",
                 soapMigrated = prefs[SOAP_MIGRATED_KEY] ?: false
             )
+            loaded.complete(Unit)
             migrateToSoapShelf()
         }
     }
 
-    override suspend fun addCoins(amount: Int) = writeLock.withLock {
-        if (amount <= 0) return@withLock
+    override suspend fun addCoins(amount: Int) = locked {
+        if (amount <= 0) return@locked
         val newCoins = _state.value.coins + amount
         dataStore.edit { it[COINS_KEY] = newCoins }
         _state.value = _state.value.copy(coins = newCoins)
     }
 
-    override suspend fun spendCoins(amount: Int): Boolean = writeLock.withLock {
-        if (amount <= 0) return@withLock true
+    override suspend fun spendCoins(amount: Int): Boolean = locked {
+        if (amount <= 0) return@locked true
         val current = _state.value
-        if (current.coins < amount) return@withLock false
+        if (current.coins < amount) return@locked false
         val newCoins = current.coins - amount
         dataStore.edit { it[COINS_KEY] = newCoins }
         _state.value = current.copy(coins = newCoins)
         true
     }
 
-    override suspend fun setUpgradeLevel(key: String, level: Int) = writeLock.withLock {
+    override suspend fun setUpgradeLevel(key: String, level: Int) = locked {
         val clamped = level.coerceIn(1, EconomyConfig.UPGRADE_MAX)
         val current = _state.value
         val updated = when (key) {
@@ -135,18 +151,18 @@ class EconomyRepositoryImpl(
         }
     }
 
-    override suspend fun setSkin(name: String) = writeLock.withLock {
+    override suspend fun setSkin(name: String) = locked {
         dataStore.edit { it[SKIN_KEY] = name }
         _state.value = _state.value.copy(skin = name)
     }
 
-    override suspend fun setTheme(name: String) = writeLock.withLock {
+    override suspend fun setTheme(name: String) = locked {
         dataStore.edit { it[THEME_KEY] = name }
         _state.value = _state.value.copy(theme = name)
     }
 
-    override suspend fun recordPops(count: Int): List<String> = writeLock.withLock {
-        if (count <= 0) return@withLock emptyList()
+    override suspend fun recordPops(count: Int): List<String> = locked {
+        if (count <= 0) return@locked emptyList()
         val current = _state.value
         val date = today()
         val newPops = current.lifetimePops + count
@@ -170,8 +186,8 @@ class EconomyRepositoryImpl(
         fill.newlyUnlocked
     }
 
-    override suspend fun addJarDrops(drops: Int): List<String> = writeLock.withLock {
-        if (drops <= 0) return@withLock emptyList()
+    override suspend fun addJarDrops(drops: Int): List<String> = locked {
+        if (drops <= 0) return@locked emptyList()
         val current = _state.value
         val fill = SoapShelf.addDrops(current.jarDrops, current.unlockedSoaps, drops)
         dataStore.edit {
@@ -182,15 +198,15 @@ class EconomyRepositoryImpl(
         fill.newlyUnlocked
     }
 
-    override suspend fun selectSoap(id: String) = writeLock.withLock {
+    override suspend fun selectSoap(id: String) = locked {
         dataStore.edit { it[SELECTED_SOAP_KEY] = id }
         _state.value = _state.value.copy(selectedSoap = id)
     }
 
     /** One-time: players from before the relaunch get a jar head start from their coins. */
-    private suspend fun migrateToSoapShelf() = writeLock.withLock {
+    private suspend fun migrateToSoapShelf() = locked {
         val current = _state.value
-        if (current.soapMigrated) return@withLock
+        if (current.soapMigrated) return@locked
         val fill = SoapShelf.addDrops(current.jarDrops, current.unlockedSoaps, SoapShelf.migrationDrops(current.coins))
         dataStore.edit {
             it[JAR_KEY] = fill.jarDrops
@@ -200,49 +216,30 @@ class EconomyRepositoryImpl(
         _state.value = current.copy(jarDrops = fill.jarDrops, unlockedSoaps = fill.unlocked, soapMigrated = true)
     }
 
-    override suspend fun recordMaxCombo(combo: Int) = writeLock.withLock {
-        if (combo <= _state.value.maxCombo) return@withLock
+    override suspend fun recordMaxCombo(combo: Int) = locked {
+        if (combo <= _state.value.maxCombo) return@locked
         dataStore.edit { it[MAX_COMBO_KEY] = combo }
         _state.value = _state.value.copy(maxCombo = combo)
     }
 
-    override suspend fun recordGamePlayed() = writeLock.withLock {
+    override suspend fun recordGamePlayed() = locked {
         val newGames = _state.value.gamesPlayed + 1
         dataStore.edit { it[GAMES_KEY] = newGames }
         _state.value = _state.value.copy(gamesPlayed = newGames)
     }
 
-    override suspend fun prestige() = writeLock.withLock {
-        val level = _state.value.prestigeLevel + 1
-        dataStore.edit {
-            it[PRESTIGE_KEY] = level
-            it[COINS_KEY] = 0
-            it[SKIN_KEY] = BubbleSkins.GOLD.name
-        }
-        _state.value = _state.value.copy(prestigeLevel = level, coins = 0, skin = BubbleSkins.GOLD.name)
-    }
-
-    override suspend fun completeDailyChallenge(score: Int, date: String) = writeLock.withLock {
-        val best = maxOf(_state.value.dailyBest, score)
-        dataStore.edit {
-            it[DAILY_DATE_KEY] = date
-            it[DAILY_BEST_KEY] = best
-        }
-        _state.value = _state.value.copy(dailyDate = date, dailyBest = best)
-    }
-
-    override suspend fun markBubbleTypeSeen(type: String) = writeLock.withLock {
-        if (type in _state.value.seenBubbleTypes) return@withLock
+    override suspend fun markBubbleTypeSeen(type: String) = locked {
+        if (type in _state.value.seenBubbleTypes) return@locked
         val updated = _state.value.seenBubbleTypes + type
         dataStore.edit { it[SEEN_TYPES_KEY] = updated }
         _state.value = _state.value.copy(seenBubbleTypes = updated)
     }
 
     override suspend fun unlockAchievements(ids: Set<String>, rewardPerUnlock: Int): Set<String> =
-        writeLock.withLock {
+        locked {
             val current = _state.value
             val newlyUnlocked = ids - current.unlockedAchievements
-            if (newlyUnlocked.isEmpty()) return@withLock emptySet()
+            if (newlyUnlocked.isEmpty()) return@locked emptySet()
             val updated = current.unlockedAchievements + newlyUnlocked
             val coins = current.coins + newlyUnlocked.size * rewardPerUnlock.coerceAtLeast(0)
             dataStore.edit {

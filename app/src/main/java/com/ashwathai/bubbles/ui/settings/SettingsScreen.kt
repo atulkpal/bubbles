@@ -1,5 +1,8 @@
 package com.ashwathai.bubbles.ui.settings
 
+import androidx.compose.ui.res.stringResource
+import com.ashwathai.bubbles.R
+import com.ashwathai.bubbles.ui.text.UiText
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,13 +83,10 @@ fun SettingsScreen(
     onMusicVolumeChange: (Float) -> Unit = {},
     onToggleHaptics: () -> Unit,
     onToggleReducedMotion: () -> Unit,
-    onUpgrade: (String) -> Unit,
-    onSelectSkin: (String) -> Unit,
-    onSelectTheme: (String) -> Unit,
-    onPrestige: (() -> Unit)? = null,
     onClose: () -> Unit,
-    onTrySkin: ((String) -> Unit)? = null,
-    onRemoveAds: (() -> Unit)? = null
+    onRemoveAds: (() -> Unit)? = null,
+    personalisedAds: Boolean = true,
+    onTogglePersonalisedAds: (() -> Unit)? = null
 ) {
     Box(
         modifier = Modifier
@@ -117,7 +117,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "SETTINGS",
+                        stringResource(R.string.settings_title).uppercase(),
                         style = LuxuryTypography.DisplaySmall,
                         color = Color.White,
                         modifier = Modifier.weight(1f)
@@ -134,7 +134,7 @@ fun SettingsScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Close settings",
+                                contentDescription = stringResource(R.string.close_settings),
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -158,7 +158,7 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            "${economy.coins} coins",
+                            stringResource(R.string.coins_pill, economy.coins),
                             style = LuxuryTypography.LabelLarge,
                             color = LuxuryColors.Gold400
                         )
@@ -166,34 +166,34 @@ fun SettingsScreen(
                 }
                 Spacer(modifier = Modifier.height(LuxurySpacing.MD))
 
-                LuxurySectionTitle("Audio & Haptics", LuxuryIcons.Volume)
+                LuxurySectionTitle(stringResource(R.string.audio_haptics), LuxuryIcons.Volume)
                 GlassSurface(
                     shape = RoundedCornerShape(LuxuryRadius.MD)
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                        LuxuryToggle("Sound", soundEnabled, onToggleSound)
-                        LuxuryToggle("Music", musicEnabled, onToggleMusic)
+                        LuxuryToggle(stringResource(R.string.sound), soundEnabled, onToggleSound)
+                        LuxuryToggle(stringResource(R.string.music), musicEnabled, onToggleMusic)
                         LuxurySlider(
-                            label = "Effects volume",
+                            label = stringResource(R.string.effects_volume),
                             value = sfxVolume,
                             onValueChange = onSfxVolumeChange,
                             testTag = "sfx_volume_slider"
                         )
                         LuxurySlider(
-                            label = "Music volume",
+                            label = stringResource(R.string.music_volume),
                             value = musicVolume,
                             onValueChange = onMusicVolumeChange,
                             testTag = "music_volume_slider"
                         )
-                        LuxuryToggle("Haptics", hapticsEnabled, onToggleHaptics)
-                        LuxuryToggle("Reduced Motion", reducedMotion, onToggleReducedMotion)
+                        LuxuryToggle(stringResource(R.string.haptics), hapticsEnabled, onToggleHaptics)
+                        LuxuryToggle(stringResource(R.string.reduced_motion), reducedMotion, onToggleReducedMotion)
                     }
                 }
 
                 // ── Remove Ads ──
                 if (!adsRemoved && onRemoveAds != null) {
                     Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                    LuxurySectionTitle("Premium", LuxuryIcons.Sparkle)
+                    LuxurySectionTitle(stringResource(R.string.premium), LuxuryIcons.Sparkle)
                     GlassSurface(
                         shape = RoundedCornerShape(LuxuryRadius.MD),
                         modifier = Modifier.fillMaxWidth()
@@ -203,20 +203,20 @@ fun SettingsScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                "Supporter Pack",
+                                stringResource(R.string.supporter_pack),
                                 style = LuxuryTypography.HeadlineSmall,
                                 color = LuxuryColors.Gold400
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                "Removes every ad for good, unlocks the Moonlit Pearl soap, and bonus videos pay out instantly. Thank you for supporting a one-person studio.",
+                                stringResource(R.string.supporter_pack_body),
                                 style = LuxuryTypography.BodySmall,
                                 color = Color.White.copy(alpha = 0.7f),
                                 textAlign = TextAlign.Center
                             )
                             Spacer(modifier = Modifier.height(LuxurySpacing.SM))
                             LuxuryButton(
-                                text = "BECOME A SUPPORTER",
+                                text = stringResource(R.string.become_supporter).uppercase(),
                                 onClick = onRemoveAds,
                                 modifier = Modifier.fillMaxWidth(),
                                 icon = LuxuryIcons.Sparkle,
@@ -227,7 +227,7 @@ fun SettingsScreen(
                 }
                 if (adsRemoved) {
                     Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                    LuxurySectionTitle("Premium", LuxuryIcons.Sparkle)
+                    LuxurySectionTitle(stringResource(R.string.premium), LuxuryIcons.Sparkle)
                     GlassSurface(
                         shape = RoundedCornerShape(LuxuryRadius.MD),
                         modifier = Modifier.fillMaxWidth()
@@ -245,7 +245,7 @@ fun SettingsScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                "Supporter · no ads · thank you",
+                                stringResource(R.string.supporter_thanks),
                                 style = LuxuryTypography.BodyLarge,
                                 color = LuxuryColors.Gold400
                             )
@@ -253,14 +253,34 @@ fun SettingsScreen(
                     }
                 }
 
+                // ── Ad privacy (V1.4_SPEC §1): everyone can change it, any time ──
+                if (onTogglePersonalisedAds != null) {
+                    Spacer(modifier = Modifier.height(LuxurySpacing.MD))
+                    LuxurySectionTitle(stringResource(R.string.privacy), LuxuryIcons.Lotus)
+                    GlassSurface(
+                        shape = RoundedCornerShape(LuxuryRadius.MD),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            LuxuryToggle(stringResource(R.string.personalised_ads), personalisedAds, onTogglePersonalisedAds)
+                            Text(
+                                stringResource(R.string.personalised_ads_help),
+                                style = LuxuryTypography.BodySmall,
+                                color = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier.padding(bottom = 10.dp)
+                            )
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                LuxurySectionTitle("Achievements", LuxuryIcons.Star)
+                LuxurySectionTitle(stringResource(R.string.achievements), LuxuryIcons.Star)
                 GlassSurface(
                     shape = RoundedCornerShape(LuxuryRadius.MD)
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(
-                            "${economy.unlockedAchievements.size} of ${Achievements.all.size} unlocked",
+                            stringResource(R.string.achievements_count, economy.unlockedAchievements.size, Achievements.all.size),
                             style = LuxuryTypography.LabelMedium,
                             color = LuxuryColors.Gold400
                         )
@@ -275,21 +295,21 @@ fun SettingsScreen(
                 }
 
                 Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                LuxurySectionTitle("Stats", LuxuryIcons.Chart)
+                LuxurySectionTitle(stringResource(R.string.stats), LuxuryIcons.Chart)
                 GlassSurface(
                     shape = RoundedCornerShape(LuxuryRadius.MD)
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        StatRow("Lifetime pops", "${economy.lifetimePops}")
-                        StatRow("Best combo", "x${economy.maxCombo}")
-                        StatRow("Games played", "${economy.gamesPlayed}")
-                        StatRow("Days with Hushpop", "${economy.daysPlayed}")
-                        StatRow("Soaps collected", "${economy.unlockedSoaps.size}")
+                        StatRow(stringResource(R.string.stat_lifetime_pops), "${economy.lifetimePops}")
+                        StatRow(stringResource(R.string.stat_best_combo), "x${economy.maxCombo}")
+                        StatRow(stringResource(R.string.stat_games_played), "${economy.gamesPlayed}")
+                        StatRow(stringResource(R.string.stat_days), "${economy.daysPlayed}")
+                        StatRow(stringResource(R.string.stat_soaps), "${economy.unlockedSoaps.size}")
                     }
                 }
 
                 Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                LuxurySectionTitle("About", LuxuryIcons.Lotus)
+                LuxurySectionTitle(stringResource(R.string.about), LuxuryIcons.Lotus)
                 GlassSurface(
                     shape = RoundedCornerShape(LuxuryRadius.MD),
                     modifier = Modifier.fillMaxWidth()
@@ -310,257 +330,27 @@ fun SettingsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "A premium bubble-popping stress buster — pop, breathe, repeat.",
+                            stringResource(R.string.about_tagline),
                             style = LuxuryTypography.BodySmall,
                             color = Color.White.copy(alpha = 0.7f),
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(LuxurySpacing.SM))
                         Text(
-                            "© 2026 Ashwath AI. All rights reserved.",
+                            stringResource(R.string.copyright),
                             style = LuxuryTypography.LabelSmall,
                             color = Color.White.copy(alpha = 0.55f),
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(LuxurySpacing.SM))
                         Row(horizontalArrangement = Arrangement.spacedBy(LuxurySpacing.SM)) {
-                            AboutLinkChip("ABOUT", "https://bubbles.ashwathai.online/about.html")
-                            AboutLinkChip("PRIVACY", "https://bubbles.ashwathai.online/privacy.html")
-                            AboutLinkChip("DELETE DATA", "https://bubbles.ashwathai.online/data-deletion.html")
+                            AboutLinkChip(stringResource(R.string.about).uppercase(), "https://bubbles.ashwathai.online/about.html")
+                            AboutLinkChip(stringResource(R.string.privacy).uppercase(), "https://bubbles.ashwathai.online/privacy.html")
+                            AboutLinkChip(stringResource(R.string.link_delete_data).uppercase(), "https://bubbles.ashwathai.online/data-deletion.html")
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-fun UpgradeRow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    detail: String,
-    currentLevel: Int,
-    coins: Int,
-    onUpgrade: () -> Unit,
-    tag: String? = null
-) {
-    val maxed = currentLevel >= EconomyConfig.UPGRADE_MAX
-    val affordable = coins >= EconomyConfig.UPGRADE_COST
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = LuxuryColors.Gold400,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Column {
-                Text(label, style = LuxuryTypography.BodyLarge, color = Color.White)
-                Text(detail, style = LuxuryTypography.BodySmall, color = Color.White.copy(alpha = 0.7f))
-            }
-        }
-        Spacer(modifier = Modifier.width(10.dp))
-        // Glass pill: gold hairline when affordable, dimmed when not, gold outline at MAX.
-        val pillBorder = when {
-            maxed -> Modifier.border(1.dp, LuxuryColors.Gold400.copy(alpha = 0.55f), CircleShape)
-            affordable -> Modifier.border(1.dp, LuxuryColors.Gold400.copy(alpha = 0.45f), CircleShape)
-            else -> Modifier
-        }
-        GlassSurface(
-            shape = CircleShape,
-            modifier = Modifier
-                .height(48.dp)
-                .then(if (tag != null) Modifier.testTag(tag) else Modifier)
-                .then(pillBorder)
-                .clickable(enabled = !maxed && affordable) { onUpgrade() }
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                if (!maxed) {
-                    Icon(
-                        imageVector = LuxuryIcons.Coin,
-                        contentDescription = null,
-                        tint = if (affordable) LuxuryColors.Gold400 else Color.White.copy(alpha = 0.35f),
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                }
-                Text(
-                    text = if (maxed) "MAX" else "${EconomyConfig.UPGRADE_COST}",
-                    style = LuxuryTypography.LabelMedium,
-                    color = when {
-                        maxed -> LuxuryColors.Gold400
-                        affordable -> LuxuryColors.Gold400
-                        else -> Color.White.copy(alpha = 0.35f)
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun SkinCard(skin: BubbleSkin, locked: Boolean, selected: Boolean, onClick: () -> Unit, onTryAd: (() -> Unit)? = null) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = LuxuryMotion.Press,
-        label = "skinCardPress"
-    )
-    Column(
-        modifier = Modifier
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-                alpha = if (locked && !selected) 0.55f else 1f
-            }
-            .width(88.dp)
-            .background(
-                if (selected) LuxuryColors.Ink900 else LuxuryColors.Ink900.copy(alpha = 0.6f),
-                RoundedCornerShape(LuxuryRadius.MD)
-            )
-            .then(
-                if (selected) Modifier.border(
-                    width = 1.5.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(LuxuryColors.Gold300, LuxuryColors.Gold400)
-                    ),
-                    shape = RoundedCornerShape(LuxuryRadius.MD)
-                ) else Modifier
-            )
-            .clickable(
-                enabled = !locked,
-                interactionSource = interactionSource,
-                indication = null
-            ) { onClick() }
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .background(
-                    Brush.radialGradient(
-                        listOf(skin.palette.first(), skin.palette.first().copy(alpha = 0.6f))
-                    ),
-                    CircleShape
-                )
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (locked) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = "Locked skin",
-                    tint = Color.White.copy(alpha = 0.6f),
-                    modifier = Modifier.size(11.dp)
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-            } else if (selected) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = "Selected skin",
-                    tint = LuxuryColors.Gold400,
-                    modifier = Modifier.size(11.dp)
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-            }
-            Text(
-                text = skin.name,
-                style = LuxuryTypography.LabelSmall,
-                color = if (selected) LuxuryColors.Gold300 else Color.White.copy(alpha = 0.7f)
-            )
-        }
-        if (locked && onTryAd != null) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "TRY",
-                style = LuxuryTypography.LabelSmall,
-                color = LuxuryColors.Gold400,
-                modifier = Modifier
-                    .clickable { onTryAd() }
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun ThemeCard(themePalette: ThemePalette, selected: Boolean, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = LuxuryMotion.Press,
-        label = "themeCardPress"
-    )
-    Column(
-        modifier = Modifier
-            .testTag("theme_chip_${themePalette.name}")
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
-            .width(88.dp)
-            .background(
-                if (selected) LuxuryColors.Ink900 else LuxuryColors.Ink900.copy(alpha = 0.6f),
-                RoundedCornerShape(LuxuryRadius.MD)
-            )
-            .then(
-                if (selected) Modifier.border(
-                    width = 1.5.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(LuxuryColors.Gold300, LuxuryColors.Gold400)
-                    ),
-                    shape = RoundedCornerShape(LuxuryRadius.MD)
-                ) else Modifier
-            )
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) { onClick() }
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .background(
-                    Brush.verticalGradient(listOf(themePalette.top, themePalette.bottom)),
-                    CircleShape
-                )
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (selected) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = "Selected theme",
-                    tint = LuxuryColors.Gold400,
-                    modifier = Modifier.size(11.dp)
-                )
-                Spacer(modifier = Modifier.width(3.dp))
-            }
-            Text(
-                text = themePalette.name,
-                style = LuxuryTypography.LabelSmall,
-                color = if (selected) LuxuryColors.Gold300 else Color.White.copy(alpha = 0.7f)
-            )
         }
     }
 }
@@ -593,7 +383,7 @@ private fun AchievementRow(achievement: Achievement, unlocked: Boolean) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
                     imageVector = LuxuryIcons.Star,
-                    contentDescription = if (unlocked) "Unlocked" else "Locked",
+                    contentDescription = stringResource(R.string.cd_unlocked).takeIf { unlocked } ?: stringResource(R.string.cd_locked),
                     tint = if (unlocked) LuxuryColors.Gold400 else Color.White.copy(alpha = 0.45f),
                     modifier = Modifier.size(16.dp)
                 )
@@ -602,12 +392,12 @@ private fun AchievementRow(achievement: Achievement, unlocked: Boolean) {
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (unlocked) achievement.title else "?",
+                text = if (unlocked) UiText.title(achievement) else "?",
                 style = LuxuryTypography.BodyLarge,
                 color = if (unlocked) Color.White else Color.White.copy(alpha = 0.45f)
             )
             Text(
-                text = if (unlocked) achievement.description else "Keep playing to reveal",
+                text = if (unlocked) UiText.description(achievement) else stringResource(R.string.keep_playing_reveal),
                 style = LuxuryTypography.BodySmall,
                 color = Color.White.copy(alpha = 0.55f)
             )
@@ -628,7 +418,7 @@ private fun AboutLinkChip(label: String, url: String) {
     GlassSurface(shape = RoundedCornerShape(LuxuryRadius.Pill)) {
         Box(
             modifier = Modifier
-                .clickable { openUrl(context, url) }
+                .clickable(onClickLabel = label) { openUrl(context, url) }
                 .padding(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Text(

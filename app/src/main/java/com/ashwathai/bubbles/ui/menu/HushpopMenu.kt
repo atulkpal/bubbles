@@ -35,6 +35,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.ashwathai.bubbles.R
 import com.ashwathai.bubbles.domain.model.Bubble
 import com.ashwathai.bubbles.domain.model.Soap
 import com.ashwathai.bubbles.ui.game.drawSoapBubble
@@ -80,24 +82,24 @@ fun HushpopMenu(
             }
             Spacer(Modifier.height(12.dp))
             Text("Hushpop", color = SoapColors.TextPrimary, fontSize = 46.sp, fontWeight = FontWeight.Light)
-            Text("pop · breathe · repeat", color = SoapColors.TextSecondary, fontSize = 15.sp)
+            Text(stringResource(R.string.menu_tagline), color = SoapColors.TextSecondary, fontSize = 15.sp)
             Spacer(Modifier.height(40.dp))
 
-            MenuButton("Float", primary = true, accent = soap.lamp, onClick = onFloat)
+            MenuButton(stringResource(R.string.mode_float), primary = true, accent = soap.lamp, onClick = onFloat)
             Spacer(Modifier.height(12.dp))
             MenuButton(
-                if (allCleared) "Challenge · all $maxLevel cleared" else "Challenge · level $nextLevel",
+                if (allCleared) stringResource(R.string.challenge_all_cleared, maxLevel) else stringResource(R.string.challenge_level, nextLevel),
                 accent = soap.lamp,
                 onClick = { onChallenge(nextLevel) }
             )
             if (highestLevel > 1) {
                 Text(
-                    if (showLevels) "Hide levels" else "Choose a level",
+                    if (showLevels) stringResource(R.string.hide_levels) else stringResource(R.string.choose_level),
                     color = SoapColors.TextSecondary,
                     fontSize = 14.sp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .clickable { showLevels = !showLevels }
+                        .clickable(onClickLabel = if (showLevels) stringResource(R.string.hide_levels) else stringResource(R.string.choose_level)) { showLevels = !showLevels }
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 )
                 AnimatedVisibility(showLevels) {
@@ -113,7 +115,7 @@ fun HushpopMenu(
                                     .clip(CircleShape)
                                     .background(SoapColors.PillFill)
                                     .border(1.dp, if (n == nextLevel) soap.lamp else SoapColors.PillStroke, CircleShape)
-                                    .clickable(onClickLabel = "Play level $n") { onChallenge(n) }
+                                    .clickable(onClickLabel = stringResource(R.string.play_level, n)) { onChallenge(n) }
                             ) { Text("$n", color = SoapColors.TextPrimary, fontSize = 15.sp) }
                         }
                     }
@@ -121,12 +123,12 @@ fun HushpopMenu(
             } else {
                 Spacer(Modifier.height(12.dp))
             }
-            MenuButton("Soap Shelf", accent = soap.lamp, onClick = onShelf)
+            MenuButton(stringResource(R.string.soap_shelf), accent = soap.lamp, onClick = onShelf)
             Spacer(Modifier.height(12.dp))
-            MenuButton("Settings", accent = soap.lamp, onClick = onSettings)
+            MenuButton(stringResource(R.string.settings_title), accent = soap.lamp, onClick = onSettings)
             Spacer(Modifier.height(36.dp))
             Text(
-                "Float is endless and calm. Challenge has 20 timed levels when you want a goal.",
+                stringResource(R.string.menu_footer),
                 color = SoapColors.TextSecondary.copy(alpha = 0.7f),
                 fontSize = 13.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center

@@ -144,6 +144,12 @@ import com.ashwathai.bubbles.ui.shelf.SoapShelfScreen
 import com.ashwathai.bubbles.ui.menu.HushpopMenu
 import com.ashwathai.bubbles.ui.shelf.SoapUnlockedChip
 import com.ashwathai.bubbles.ui.settings.SettingsScreen
+import com.ashwathai.bubbles.ui.text.UiText
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ashwathai.bubbles.ui.result.GameOverScreen
+import com.ashwathai.bubbles.ui.result.LevelCompleteScreen
+import com.ashwathai.bubbles.ui.result.PauseOverlay
 import com.ashwathai.bubbles.ui.theme.BubblesTheme
 import com.ashwathai.bubbles.ui.theme.luxury.GlassSurface
 import com.ashwathai.bubbles.ui.theme.luxury.LuxuryButton
@@ -226,7 +232,7 @@ class MainActivity : ComponentActivity() {
             BubblesTheme {
                 Box(Modifier.fillMaxSize()) {
                     BubbleScreen(gameViewModel)
-                    if (CaptureMode.enabled) CaptureSyncFlash()
+                    if (CaptureMode.enabled) CaptureSyncFlash(onSynced = { if (CaptureMode.breathe) gameViewModel.startBreathe(1) })
                 }
             }
         }
@@ -249,20 +255,16 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-fun Modifier.themeBackground(theme: ThemePalette): Modifier {
-    return background(Brush.verticalGradient(listOf(theme.top, theme.bottom)))
-}
-
 /** App version shown in Settings → About. Keep in sync with app/build.gradle.kts. */
-const val APP_VERSION = "1.3.2"
+const val APP_VERSION = "1.4.0"
 
 /** Short, friendly feedback when an opt-in ad can't be shown (instead of a silent tap). */
 fun showAdUnavailable(context: android.content.Context, reason: String) {
     val text = when {
-        reason.contains("limit", ignoreCase = true) -> "That's all the bonus videos for today. Come back tomorrow!"
-        reason.contains("Cooldown", ignoreCase = true) -> reason.replace("Cooldown active — ", "")
-            .replaceFirstChar { it.uppercase() }
-        else -> "No video available right now. Please try again in a moment."
+        reason.contains("limit", ignoreCase = true) -> context.getString(R.string.ad_limit_today)
+        reason.contains("Cooldown", ignoreCase = true) ->
+            context.getString(R.string.ad_try_again_in, Regex("(\\d+)s").find(reason)?.groupValues?.get(1)?.toIntOrNull() ?: 60)
+        else -> context.getString(R.string.ad_unavailable)
     }
     android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
 }
@@ -285,6 +287,7 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
     val shakeTrauma = gameViewModel.shakeTrauma
 
     var showSettings by remember { mutableStateOf(false) }
+    val consent by LevelPlayAdManager.consent.collectAsStateWithLifecycle()
 
     // In-app review (1.3.2): once, at a happy moment, never mid-play.
     val reviewContext = LocalContext.current
@@ -392,7 +395,6 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                     combo = combo,
                     coins = economy.coins,
                     isZen = gameState.isZen,
-                    isDaily = gameState.isDaily,
                     skin = skin,
                     theme = theme,
                     shakeTrauma = shakeTrauma,
@@ -410,9 +412,6 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                     breatheSecondsLeft = gameViewModel.breatheSecondsLeft,
                     onBreathe = { gameViewModel.startBreathe(it) },
                     onEndBreathe = { gameViewModel.stopBreathe() },
-                    tutorialCard = gameViewModel.tutorialCard,
-                    tutorialText = gameViewModel.tutorialCard?.let { gameViewModel.tutorialTextFor(it) },
-                    onDismissTutorial = { gameViewModel.dismissTutorialCard() },
                     onPause = { gameViewModel.pauseGame() },
                     onEndZen = { gameViewModel.endZenSession() }
                 )
@@ -434,7 +433,6 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                     combo = combo,
                     coins = economy.coins,
                     isZen = gameState.isZen,
-                    isDaily = gameState.isDaily,
                     skin = skin,
                     theme = theme,
                     shakeTrauma = 0f,
@@ -448,7 +446,8 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                 PauseOverlay(
                     onResume = { gameViewModel.resumeGame() },
                     onRestart = { gameViewModel.restartGame() },
-                    onHome = { gameViewModel.goHome() }
+                    onHome = { gameViewModel.goHome() },
+                    accent = gameViewModel.activeSoap.lamp
                 )
             }
             is GameState.LevelComplete -> {
@@ -472,7 +471,7 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                     // Always rendered (also behind a pending ad) so the screen is never blank.
                     val milestoneCoins = EconomyConfig.milestoneRewardForLevel(gameState.completedLevel)
                     LevelCompleteScreen(
-                        theme = theme,
+                        accent = gameViewModel.activeSoap.lamp,
                         score = gameState.score,
                         highScore = gameState.highScore,
                         completedLevel = gameState.completedLevel,
@@ -503,23 +502,16 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
             is GameState.GameOver -> {
                 val activity = LocalContext.current as? android.app.Activity
                 GameOverScreen(
-                    theme = theme,
+                    accent = gameViewModel.activeSoap.lamp,
                     finalScore = gameState.finalScore,
                     highScore = gameState.highScore,
                     isNewHighScore = gameState.isNewHighScore,
-                    isTimeUp = gameState.isTimeUp,
                     won = gameState.won,
-                    zen = gameState.zen,
-                    daily = gameState.daily,
-                    dailyReward = gameState.dailyReward,
                     coins = economy.coins,
-                    prestigeLevel = economy.prestigeLevel,
-                    canContinueWithCoins = economy.coins >= EconomyConfig.CONTINUE_COST && !gameState.won && !gameState.zen && !gameState.daily,
+                    canContinueWithCoins = economy.coins >= EconomyConfig.CONTINUE_COST && !gameState.won && !gameState.zen,
                     onRestart = { gameViewModel.restartGame() },
                     onHome = { gameViewModel.goHome() },
-                    onPrestige = { gameViewModel.prestige() },
-                    canPrestige = false, // relaunch: prestige removed
-                    onContinue = if (!gameState.won && !gameState.zen && !gameState.daily && activity != null) {
+                    onContinue = if (!gameState.won && !gameState.zen && activity != null) {
                         {
                             LevelPlayAdManager.loadAndShowRewardedAd(
                                 adType = "continue",
@@ -532,22 +524,9 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                             )
                         }
                     } else null,
-                    onContinueWithCoins = if (!gameState.won && !gameState.zen && !gameState.daily && economy.coins >= EconomyConfig.CONTINUE_COST) {
+                    onContinueWithCoins = if (!gameState.won && !gameState.zen && economy.coins >= EconomyConfig.CONTINUE_COST) {
                         {
                             gameViewModel.continueWithCoins()
-                        }
-                    } else null,
-                    onDoubleDaily = if (gameState.daily && gameState.dailyReward > 0 && activity != null && !gameViewModel.bonusClaimed) {
-                        {
-                            LevelPlayAdManager.loadAndShowRewardedAd(
-                                adType = "double_daily",
-                                activity = activity,
-                                onAdLoaded = {},
-                                onAdFailed = { reason -> showAdUnavailable(activity, reason) },
-                                onUserEarnedReward = {
-                                    gameViewModel.addBonusCoins(gameState.dailyReward)
-                                }
-                            )
                         }
                     } else null,
                     onCoinBonus = if (!gameState.zen && activity != null && !gameViewModel.bonusClaimed) {
@@ -630,27 +609,23 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                 onMusicVolumeChange = { gameViewModel.updateMusicVolume(it) },
                 onToggleHaptics = { gameViewModel.toggleHaptics() },
                 onToggleReducedMotion = { gameViewModel.toggleReducedMotion() },
-                onUpgrade = { gameViewModel.upgradePowerUp(it) },
-                onSelectSkin = { gameViewModel.selectSkin(it) },
-                onSelectTheme = { gameViewModel.selectTheme(it) },
-                onPrestige = null, // relaunch: prestige removed
                 onClose = { showSettings = false },
-                onTrySkin = if (activity != null) {
-                    { skinName ->
-                        LevelPlayAdManager.loadAndShowRewardedAd(
-                            adType = "skin_preview",
-                            activity = activity,
-                            onAdLoaded = {},
-                            onAdFailed = { reason -> showAdUnavailable(activity, reason) },
-                            onUserEarnedReward = {
-                                gameViewModel.previewSkin(skinName)
-                            }
-                        )
-                    }
-                } else null,
                 onRemoveAds = if (activity != null && !adsRemoved) {
                     { BillingManager.launchRemoveAdsFlow(activity) }
-                } else null
+                } else null,
+                personalisedAds = consent.let { LevelPlayAdManager.personalisedAdsOn },
+                onTogglePersonalisedAds = { LevelPlayAdManager.setConsent(!LevelPlayAdManager.personalisedAdsOn) }
+            )
+        }
+
+        // ── One-time ad choice (V1.4_SPEC §1): EEA/UK/CH players who haven't answered ──
+        if (LevelPlayAdManager.shouldAskConsent && consent == com.ashwathai.bubbles.domain.model.AdConsent.UNKNOWN &&
+            !CaptureMode.enabled && !gameViewModel.shelfOpen
+        ) {
+            com.ashwathai.bubbles.ui.consent.AdConsentCard(
+                accent = gameViewModel.activeSoap.lamp,
+                onAllow = { LevelPlayAdManager.setConsent(true) },
+                onDeny = { LevelPlayAdManager.setConsent(false) }
             )
         }
 
@@ -665,334 +640,18 @@ private fun todayString(): String {
     return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 }
 
+private enum class BreatheChoice(val minutes: Int) { ONE(1), THREE(3), FIVE(5) }
+
+/** Quiet rounded pill used across the Soap UI. [a11yLabel] is read by TalkBack when [label] is a symbol. */
 @Composable
-fun StartScreen(
-    coins: Int,
-    dailyBest: Int,
-    playedToday: Boolean,
-    highestLevel: Int = 1,
-    reducedMotion: Boolean = false,
-    onStartLevel: (Int) -> Unit,
-    onZen: () -> Unit,
-    onDaily: () -> Unit,
-    onSettings: () -> Unit,
-    onPowerUpGuarantee: (() -> Unit)? = null,
-    onDailyRetry: (() -> Unit)? = null,
-    adsRemaining: Int = 5
-) {
-    var step by remember { mutableStateOf(0) }
-    var showLevelSelect by remember { mutableStateOf(false) }
-    val staggerDelay = if (reducedMotion) 0L else 120L
-
-    LaunchedEffect(Unit) {
-        if (!reducedMotion) {
-            for (i in 1..8) {
-                kotlinx.coroutines.delay(staggerDelay)
-                step = i
-            }
-        } else {
-            step = 8
-        }
-    }
-
-    fun staggerIndex(i: Int): Boolean = step >= i
-
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(horizontal = 28.dp)
-        ) {
-            AnimatedVisibility(
-                visible = staggerIndex(1),
-                enter = fadeIn() + slideInVertically(initialOffsetY = { -it / 4 })
-            ) {
-                LogoOrb(reducedMotion = reducedMotion)
-            }
-            Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-            AnimatedVisibility(
-                visible = staggerIndex(2),
-                enter = fadeIn() + slideInVertically(initialOffsetY = { -it / 4 })
-            ) {
-                Text(
-                    "BUBBLES",
-                    style = LuxuryTypography.DisplayLarge,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            AnimatedVisibility(
-                visible = staggerIndex(3),
-                enter = fadeIn()
-            ) {
-                Text(
-                    "POP · BREATHE · REPEAT",
-                    style = LuxuryTypography.LabelMedium,
-                    color = LuxuryColors.Gold300
-                )
-            }
-            Spacer(modifier = Modifier.height(LuxurySpacing.XL))
-
-            AnimatedVisibility(
-                visible = staggerIndex(4),
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 })
-            ) {
-                GlassSurface(
-                    shape = RoundedCornerShape(LuxuryRadius.Pill),
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = LuxuryIcons.Coin,
-                            contentDescription = null,
-                            tint = LuxuryColors.Gold400,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            "$coins",
-                            style = LuxuryTypography.HeadlineMedium,
-                            color = LuxuryColors.Gold400
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(LuxurySpacing.XL))
-
-            AnimatedVisibility(
-                visible = staggerIndex(5),
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 })
-            ) {
-                Column {
-                    LuxuryButton(
-                        text = "CONTINUE · LEVEL $highestLevel",
-                        onClick = { onStartLevel(highestLevel) },
-                        modifier = Modifier.fillMaxWidth(),
-                        icon = Icons.Default.PlayArrow
-                    )
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    LuxuryButton(
-                        text = if (showLevelSelect) "HIDE LEVELS" else "SELECT LEVEL",
-                        onClick = { showLevelSelect = !showLevelSelect },
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = LuxuryIcons.Layers
-                    )
-                    AnimatedVisibility(visible = showLevelSelect) {
-                        Column {
-                            Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(LuxurySpacing.SM)
-                            ) {
-                                val playableMax = (highestLevel + 1).coerceAtMost(100)
-                                for (n in 1..playableMax) {
-                                    LevelChip(
-                                        level = n,
-                                        isNext = n == highestLevel + 1,
-                                        onClick = { onStartLevel(n) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                    LuxuryButton(
-                        text = "FLOAT",
-                        onClick = onZen,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = LuxuryIcons.Lotus
-                    )
-                    Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                    LuxuryButton(
-                        text = if (playedToday) "DAILY · COMPLETED" else "DAILY CHALLENGE",
-                        onClick = onDaily,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !playedToday,
-                        primary = false,
-                        icon = Icons.Default.DateRange
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-            AnimatedVisibility(
-                visible = staggerIndex(6),
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 })
-            ) {
-                LuxuryButton(
-                    text = "SETTINGS & UPGRADES",
-                    onClick = onSettings,
-                    modifier = Modifier.fillMaxWidth(),
-                    primary = false,
-                    icon = Icons.Default.Settings
-                )
-            }
-
-            // ── Ad Buttons ──
-            AnimatedVisibility(
-                visible = staggerIndex(7) && onPowerUpGuarantee != null && adsRemaining > 0,
-                enter = fadeIn()
-            ) {
-                Column {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    LuxuryButton(
-                        text = "POWER-UP GUARANTEE · WATCH AD",
-                        onClick = onPowerUpGuarantee!!,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = LuxuryIcons.Burst
-                    )
-                }
-            }
-            if (playedToday && onDailyRetry != null && adsRemaining > 0) {
-                Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                LuxuryButton(
-                    text = "RETRY DAILY · WATCH AD",
-                    onClick = onDailyRetry,
-                    modifier = Modifier.fillMaxWidth(),
-                    primary = false,
-                    icon = Icons.Default.Refresh
-                )
-            }
-
-            Spacer(modifier = Modifier.height(LuxurySpacing.XL))
-            AnimatedVisibility(
-                visible = staggerIndex(7),
-                enter = fadeIn()
-            ) {
-                Text(
-                    "Clear each level before time runs out.\nDifficulty grows with every level — speed, count, wind, gravity.\nCoins from pops & milestones buy power-up upgrades.",
-                    style = LuxuryTypography.BodySmall,
-                    color = Color.White.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun LevelChip(
-    level: Int,
-    isNext: Boolean,
-    onClick: () -> Unit
-) {
-    GlassSurface(
-        shape = RoundedCornerShape(LuxuryRadius.SM)
-    ) {
-        Row(
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (isNext) {
-                Icon(
-                    imageVector = LuxuryIcons.Star,
-                    contentDescription = "Next level",
-                    tint = LuxuryColors.Gold400,
-                    modifier = Modifier.size(13.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-            }
-            Text(
-                "$level",
-                style = LuxuryTypography.LabelLarge,
-                color = if (isNext) LuxuryColors.Gold400 else Color.White.copy(alpha = 0.85f)
-            )
-        }
-    }
-}
-
-
-@Composable
-fun LogoOrb(reducedMotion: Boolean = false) {
-    val scale: Float
-    val glow: Float
-    if (reducedMotion) {
-        scale = 1f
-        glow = 0.72f
-    } else {
-        val transition = rememberInfiniteTransition(label = "logo")
-        val animScale by transition.animateFloat(
-            initialValue = 0.94f,
-            targetValue = 1.06f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1600, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "breath"
-        )
-        val animGlow by transition.animateFloat(
-            initialValue = 0.55f,
-            targetValue = 0.9f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(1600, easing = LinearEasing),
-                repeatMode = RepeatMode.Reverse
-            ),
-            label = "glow"
-        )
-        scale = animScale
-        glow = animGlow
-    }
-    Box(modifier = Modifier.size(104.dp)) {
-        Box(
-            modifier = Modifier
-                .size(104.dp)
-                .scale(scale)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            LuxuryColors.Gold300.copy(alpha = glow),
-                            LuxuryColors.Gold500,
-                            LuxuryColors.Gold600
-                        )
-                    ),
-                    CircleShape
-                )
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .offset(x = 14.dp, y = 18.dp)
-                .size(22.dp)
-                .background(Color.White.copy(alpha = 0.85f), CircleShape)
-        )
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = (-10).dp, y = (-16).dp)
-                .size(10.dp)
-                .background(Color.White.copy(alpha = 0.5f), CircleShape)
-        )
-    }
-}
-
-private enum class BreatheChoice(val minutes: Int, val label: String) {
-    ONE(1, "1 min"), THREE(3, "3 min"), FIVE(5, "5 min")
-}
-
-/** Quiet rounded pill used across the Soap UI. */
-@Composable
-fun SoapPillButton(label: String, onClick: () -> Unit) {
+fun SoapPillButton(label: String, a11yLabel: String = label, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(SoapColors.PillFill)
             .border(1.dp, SoapColors.PillStroke, RoundedCornerShape(50))
-            .clickable(onClickLabel = label) { onClick() }
+            .clickable(onClickLabel = a11yLabel) { onClick() }
+            .semantics { contentDescription = a11yLabel }
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
         Text(label, color = SoapColors.TextPrimary, fontSize = 15.sp)
@@ -1012,7 +671,7 @@ fun BreatheOverlay(phase: BreathCycle.Phase, secondsLeft: Int, accent: Color, on
                 .padding(top = 190.dp)
         ) { p ->
             Text(
-                text = p.guide,
+                text = UiText.breathGuide(p),
                 color = if (p == BreathCycle.Phase.POP) accent else SoapColors.TextPrimary,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Light
@@ -1031,14 +690,14 @@ fun BreatheOverlay(phase: BreathCycle.Phase, secondsLeft: Int, accent: Color, on
                 fontSize = 15.sp
             )
             Spacer(modifier = Modifier.width(12.dp))
-            SoapPillButton("End") { onEnd() }
+            SoapPillButton(stringResource(R.string.breathe_end)) { onEnd() }
         }
     }
 }
 
 /** Capture mode: a 300 ms full-white frame at start, logged as SYNC, to align sound with video. */
 @Composable
-fun CaptureSyncFlash() {
+fun CaptureSyncFlash(onSynced: () -> Unit = {}) {
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(1_500) // let the first frames settle
@@ -1047,6 +706,7 @@ fun CaptureSyncFlash() {
         CaptureMode.log("SYNC")
         kotlinx.coroutines.delay(300)
         show = false
+        onSynced()
     }
     if (show) Box(Modifier.fillMaxSize().background(Color.White))
 }
@@ -1067,6 +727,7 @@ fun FloatHud(
     onBreathe: (Int) -> Unit = {}
 ) {
     var choosingLength by remember { mutableStateOf(false) }
+    val shelfLabel = stringResource(R.string.soap_shelf)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1082,7 +743,7 @@ fun FloatHud(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Text(
-                text = if (popsToday == 1) "1 pop today" else "$popsToday pops today",
+                text = pluralStringResource(R.plurals.pops_today, popsToday, popsToday),
                 color = SoapColors.TextPrimary,
                 fontSize = 14.sp
             )
@@ -1094,8 +755,8 @@ fun FloatHud(
                 .clip(CircleShape)
                 .background(SoapColors.PillFill)
                 .border(1.dp, SoapColors.PillStroke, CircleShape)
-                .clickable(onClickLabel = "Open soap shelf") { onShelf() }
-                .semantics { contentDescription = "Soap shelf" },
+                .clickable(onClickLabel = stringResource(R.string.open_soap_shelf)) { onShelf() }
+                .semantics { contentDescription = shelfLabel },
             contentAlignment = Alignment.Center
         ) {
             JarIcon(fill = jarFill, liquid = jarColor, modifier = Modifier.size(30.dp))
@@ -1107,12 +768,12 @@ fun FloatHud(
                 .clip(CircleShape)
                 .background(SoapColors.PillFill)
                 .border(1.dp, SoapColors.PillStroke, CircleShape)
-                .clickable(onClickLabel = "Open menu") { onMenu() },
+                .clickable(onClickLabel = stringResource(R.string.open_menu)) { onMenu() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.Menu,
-                contentDescription = "Menu",
+                contentDescription = stringResource(R.string.menu),
                 tint = SoapColors.TextPrimary,
                 modifier = Modifier.size(22.dp)
             )
@@ -1126,25 +787,25 @@ fun FloatHud(
                     .padding(bottom = 24.dp)
             ) {
                 if (choosingLength) {
-                    Text("Breathe for", color = SoapColors.TextSecondary, fontSize = 14.sp)
+                    Text(stringResource(R.string.breathe_for), color = SoapColors.TextSecondary, fontSize = 14.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         BreatheChoice.entries.forEach { choice ->
-                            SoapPillButton(choice.label) {
+                            SoapPillButton(pluralStringResource(R.plurals.minutes_short, choice.minutes, choice.minutes)) {
                                 choosingLength = false
                                 onBreathe(choice.minutes)
                             }
                         }
-                        SoapPillButton("✕") { choosingLength = false }
+                        SoapPillButton("✕", a11yLabel = stringResource(R.string.cancel)) { choosingLength = false }
                     }
                 } else {
-                    SoapPillButton("Breathe") { choosingLength = true }
+                    SoapPillButton(stringResource(R.string.breathe)) { choosingLength = true }
                 }
             }
         }
         if (showBlowHint) {
             Text(
-                text = "Hold anywhere to blow your own bubble",
+                text = stringResource(R.string.blow_hint),
                 color = SoapColors.TextSecondary,
                 fontSize = 15.sp,
                 modifier = Modifier
@@ -1173,14 +834,10 @@ fun GameScreen(
     combo: Int,
     coins: Int,
     isZen: Boolean,
-    isDaily: Boolean,
     skin: BubbleSkin,
     theme: ThemePalette,
     shakeTrauma: Float,
     reducedMotion: Boolean,
-    tutorialCard: BubbleType? = null,
-    tutorialText: String? = null,
-    onDismissTutorial: () -> Unit = {},
     onPause: () -> Unit,
     onEndZen: () -> Unit,
     isPaused: Boolean = false,
@@ -1227,7 +884,10 @@ fun GameScreen(
         messages.forEach { PopMessageView(it, pxPerWorld) }
 
         if (CaptureMode.enabled) {
-            // Capture mode: no HUD at all, just bubbles.
+            // Capture mode: no HUD at all, just bubbles (and the Breathe guide when a session runs).
+            if (breathePhase != null) {
+                BreatheOverlay(phase = breathePhase, secondsLeft = breatheSecondsLeft, accent = soap.lamp, onEnd = onEndBreathe)
+            }
         } else if (isZen) {
             FloatHud(
                 popsToday = popsToday, onMenu = onMenu,
@@ -1258,13 +918,9 @@ fun GameScreen(
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LuxuryStat("Score", "$score", LuxuryColors.Gold400)
-                        LuxuryStat("Best", "$highScore", Color.White)
-                        if (isZen) {
-                            LuxuryStat("Zen", "INF", theme.accent)
-                        } else {
-                            LuxuryStat("Level", "$level", theme.accent)
-                        }
+                        LuxuryStat(stringResource(R.string.score), "$score", LuxuryColors.Gold400)
+                        LuxuryStat(stringResource(R.string.best), "$highScore", Color.White)
+                        LuxuryStat(stringResource(R.string.level), "$level", theme.accent)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = LuxuryIcons.Coin,
@@ -1294,7 +950,7 @@ fun GameScreen(
                             size = 64.dp
                         )
                         Text(
-                            text = "${timeRemaining.toInt()}s",
+                            text = stringResource(R.string.seconds_short, timeRemaining.toInt()),
                             style = LuxuryTypography.HeadlineSmall,
                             color = if (timeRemaining < 10f) LuxuryColors.Destructive else Color.White
                         )
@@ -1316,21 +972,12 @@ fun GameScreen(
                     }
                 }
 
-                if (isZen) {
-                    Text(
-                        text = "Breathe... pop whenever you like",
-                        style = LuxuryTypography.BodySmall,
-                        color = Color.White.copy(alpha = 0.8f),
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                } else {
-                    Text(
-                        text = "Bubbles left: $bubblesLeft",
-                        style = LuxuryTypography.BodySmall,
-                        color = if (bubblesLeft <= 0) theme.accent else Color.White.copy(alpha = 0.8f),
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.bubbles_left, bubblesLeft),
+                    style = LuxuryTypography.BodySmall,
+                    color = if (bubblesLeft <= 0) theme.accent else Color.White.copy(alpha = 0.8f),
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
 
@@ -1347,12 +994,12 @@ fun GameScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clickable { if (isZen) onEndZen() else onPause() },
+                        .clickable(onClickLabel = stringResource(R.string.pause)) { onPause() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isZen) Icons.Default.Check else LuxuryIcons.Pause,
-                        contentDescription = if (isZen) "End zen session" else "Pause",
+                        imageVector = LuxuryIcons.Pause,
+                        contentDescription = stringResource(R.string.pause),
                         tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
@@ -1368,14 +1015,6 @@ fun GameScreen(
             )
         }
 
-        if (tutorialCard != null && tutorialText != null) {
-            BubbleTutorialCard(
-                type = tutorialCard,
-                text = tutorialText,
-                reducedMotion = reducedMotion,
-                onDismiss = onDismissTutorial
-            )
-        }
     }
 }
 
@@ -1424,19 +1063,19 @@ fun AchievementUnlockChip(
             ) {
                 Icon(
                     imageVector = LuxuryIcons.Star,
-                    contentDescription = "Achievement unlocked",
+                    contentDescription = null,
                     tint = LuxuryColors.Gold400,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
-                        "ACHIEVEMENT UNLOCKED",
+                        stringResource(R.string.achievement_unlocked).uppercase(),
                         style = LuxuryTypography.LabelSmall,
                         color = LuxuryColors.Gold300
                     )
                     Text(
-                        achievement.title,
+                        UiText.title(achievement),
                         style = LuxuryTypography.LabelLarge,
                         color = Color.White
                     )
@@ -1445,73 +1084,6 @@ fun AchievementUnlockChip(
                 Text(
                     "+${achievement.rewardCoins}",
                     style = LuxuryTypography.LabelMedium,
-                    color = LuxuryColors.Gold400
-                )
-            }
-        }
-    }
-}
-
-/**
- * First-burst tutorial card — full-pause modal teaching a newly unlocked
- * bubble type. GlassSurface + luxury typography; tap to dismiss, auto-dismiss
- * after 3s. Respects reduced motion (no spring bounce).
- */
-@Composable
-fun BubbleTutorialCard(
-    type: BubbleType,
-    text: String,
-    reducedMotion: Boolean,
-    onDismiss: () -> Unit
-) {
-    LaunchedEffect(type) {
-        kotlinx.coroutines.delay(3000)
-        onDismiss()
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f))
-            .clickable { onDismiss() },
-        contentAlignment = Alignment.Center
-    ) {
-        GlassSurface(
-            shape = RoundedCornerShape(LuxuryRadius.LG),
-            modifier = Modifier
-                .padding(horizontal = 40.dp)
-                .then(if (reducedMotion) Modifier else Modifier.graphicsLayer {
-                    scaleX = 0.92f
-                    scaleY = 0.92f
-                })
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    "NEW BUBBLE",
-                    style = LuxuryTypography.LabelMedium,
-                    color = LuxuryColors.Gold300
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    type.name.replace('_', ' '),
-                    style = LuxuryTypography.DisplaySmall,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text,
-                    style = LuxuryTypography.BodyMedium,
-                    color = Color.White.copy(alpha = 0.8f),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                Text(
-                    "TAP TO CONTINUE",
-                    style = LuxuryTypography.LabelSmall,
                     color = LuxuryColors.Gold400
                 )
             }
@@ -1529,7 +1101,7 @@ fun ComboDisplay(combo: Int) {
         }
     }
     Text(
-        text = "COMBO x$combo",
+        text = stringResource(R.string.combo_x, combo),
         style = LuxuryTypography.HeadlineLarge,
         color = LuxuryColors.Gold400,
         modifier = Modifier
@@ -1543,12 +1115,13 @@ fun ComboDisplay(combo: Int) {
 
 @Composable
 fun PowerUpIndicator(powerUp: PowerUpType) {
-    val (icon, label, color) = when (powerUp) {
-        PowerUpType.SLOW_MO -> Triple(LuxuryIcons.Timer, "SLOW", LuxuryColors.IceBlue)
-        PowerUpType.FREEZE -> Triple(LuxuryIcons.Snowflake, "FREEZE", LuxuryColors.IceBlue)
-        PowerUpType.MULTI_POP -> Triple(LuxuryIcons.Burst, "MULTI", LuxuryColors.Gold400)
-        PowerUpType.PRISM -> Triple(LuxuryIcons.Prism, "PRISM", LuxuryColors.PrismMagenta)
+    val (icon, color) = when (powerUp) {
+        PowerUpType.SLOW_MO -> LuxuryIcons.Timer to LuxuryColors.IceBlue
+        PowerUpType.FREEZE -> LuxuryIcons.Snowflake to LuxuryColors.IceBlue
+        PowerUpType.MULTI_POP -> LuxuryIcons.Burst to LuxuryColors.Gold400
+        PowerUpType.PRISM -> LuxuryIcons.Prism to LuxuryColors.PrismMagenta
     }
+    val label = stringResource(UiText.powerUp(powerUp)).uppercase()
 
     GlassSurface(
         shape = RoundedCornerShape(LuxuryRadius.Pill),
@@ -1570,477 +1143,6 @@ fun PowerUpIndicator(powerUp: PowerUpType) {
                 style = LuxuryTypography.LabelSmall,
                 color = color
             )
-        }
-    }
-}
-
-@Composable
-fun PauseOverlay(onResume: () -> Unit, onRestart: () -> Unit, onHome: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(SoapColors.NightTop.copy(alpha = 0.5f)),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            GlassSurface(shape = RoundedCornerShape(LuxuryRadius.XL),
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .padding(32.dp)
-            ) {
-            Column(
-                modifier = Modifier.padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    "PAUSED",
-                    style = LuxuryTypography.DisplaySmall,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    "Take a breath.",
-                    style = LuxuryTypography.BodyMedium,
-                    color = Color.White.copy(alpha = 0.7f),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(LuxurySpacing.LG))
-                LuxuryButton(
-                    text = "RESUME",
-                    onClick = onResume,
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.Default.PlayArrow
-                )
-                Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                LuxuryButton(
-                    text = "RESTART",
-                    onClick = onRestart,
-                    modifier = Modifier.fillMaxWidth(),
-                    primary = false,
-                    icon = Icons.Default.Refresh
-                )
-                Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                LuxuryButton(
-                    text = "HOME",
-                    onClick = onHome,
-                    modifier = Modifier.fillMaxWidth(),
-                    primary = false,
-                    icon = Icons.Default.Home
-                )
-            }
-        }
-    }
-}
-}
-
-@Composable
-fun LevelCompleteScreen(
-    theme: ThemePalette,
-    score: Int,
-    highScore: Int,
-    completedLevel: Int,
-    nextLevel: Int,
-    milestoneCoins: Int = 0,
-    stars: Int = 1,
-    unlockedNextLevel: Boolean = false,
-    reducedMotion: Boolean = false,
-    onNext: () -> Unit,
-    onHome: () -> Unit,
-    onCoinBonus: (() -> Unit)? = null,
-    adsRemaining: Int = 5
-) {
-    // ── Achievement choreography ──
-    // Card springs in with a gentle overshoot, stars pop in sequentially,
-    // the score counts up, and the unlock chip lands last.
-    val cardEntrance = remember { Animatable(if (reducedMotion) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (!reducedMotion) {
-            cardEntrance.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            )
-        }
-    }
-    var starsRevealed by remember { mutableStateOf(reducedMotion) }
-    LaunchedEffect(Unit) {
-        if (!reducedMotion) {
-            kotlinx.coroutines.delay(250)
-            starsRevealed = true
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(SoapColors.NightTop.copy(alpha = 0.55f)),
-        contentAlignment = Alignment.Center
-    ) {
-        GlassSurface(
-            shape = RoundedCornerShape(LuxuryRadius.XL),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(28.dp)
-                .graphicsLayer {
-                    scaleX = cardEntrance.value
-                    scaleY = cardEntrance.value
-                    alpha = cardEntrance.value.coerceIn(0f, 1f)
-                }
-        ) {
-            Column(
-                modifier = Modifier.padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    "LEVEL $completedLevel",
-                    style = LuxuryTypography.LabelMedium,
-                    color = LuxuryColors.Gold300,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    "CLEAR!",
-                    style = LuxuryTypography.DisplayLarge,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-
-                // ── Star rating: earned stars pop in one by one ──
-                Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                Row(horizontalArrangement = Arrangement.spacedBy(LuxurySpacing.SM)) {
-                    repeat(3) { index ->
-                        val earned = index < stars
-                        val starScale by animateFloatAsState(
-                            targetValue = if (starsRevealed && earned) 1f else 0.3f,
-                            animationSpec = if (reducedMotion) snap() else keyframes {
-                                durationMillis = 450
-                                1.45f at 220
-                                1f at 450
-                            },
-                            label = "star$index"
-                        )
-                        Icon(
-                            imageVector = LuxuryIcons.Star,
-                            contentDescription = if (earned) "Star earned" else "Star not earned",
-                            tint = if (earned) LuxuryColors.Gold400 else Color.White.copy(alpha = 0.15f),
-                            modifier = Modifier
-                                .size(40.dp)
-                                .graphicsLayer {
-                                    scaleX = starScale
-                                    scaleY = starScale
-                                }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-
-                // ── Score counts up from 0 ──
-                val displayedScore by animateIntAsState(
-                    targetValue = score,
-                    animationSpec = if (reducedMotion) snap() else tween(900, easing = LuxuryMotion.EaseOut),
-                    label = "scoreCountUp"
-                )
-                Text(
-                    "+$displayedScore",
-                    style = LuxuryTypography.HeadlineLarge,
-                    color = LuxuryColors.Gold400
-                )
-                Text(
-                    "Best  $highScore",
-                    style = LuxuryTypography.BodyMedium,
-                    color = Color.White.copy(alpha = 0.7f)
-                )
-                if (milestoneCoins > 0) {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.MD))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = LuxuryIcons.Coin,
-                            contentDescription = null,
-                            tint = LuxuryColors.Gold400,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            "+$milestoneCoins COINS",
-                            style = LuxuryTypography.HeadlineSmall,
-                            color = LuxuryColors.Gold400
-                        )
-                    }
-                    Text(
-                        "Milestone reward — spend on upgrades",
-                        style = LuxuryTypography.BodySmall,
-                        color = Color.White.copy(alpha = 0.6f)
-                    )
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                }
-
-                // ── New level unlocked chip ──
-                if (unlockedNextLevel) {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    GlassSurface(shape = RoundedCornerShape(LuxuryRadius.Pill)) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = LuxuryIcons.Star,
-                                contentDescription = null,
-                                tint = LuxuryColors.Gold400,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                "LEVEL $nextLevel UNLOCKED",
-                                style = LuxuryTypography.LabelMedium,
-                                color = LuxuryColors.Gold300
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(LuxurySpacing.LG))
-                LuxuryButton(
-                    text = "NEXT LEVEL $nextLevel",
-                    onClick = onNext,
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.AutoMirrored.Filled.ArrowForward
-                )
-                if (onCoinBonus != null && adsRemaining > 0) {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    LuxuryButton(
-                        text = "+50 COINS · WATCH AD",
-                        onClick = onCoinBonus,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = LuxuryIcons.Coin
-                    )
-                }
-                Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                LuxuryButton(
-                    text = "HOME",
-                    onClick = onHome,
-                    modifier = Modifier.fillMaxWidth(),
-                    primary = false,
-                    icon = Icons.Default.Home
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun GameOverScreen(
-    theme: ThemePalette,
-    finalScore: Int,
-    highScore: Int,
-    isNewHighScore: Boolean,
-    isTimeUp: Boolean,
-    won: Boolean,
-    zen: Boolean,
-    daily: Boolean,
-    dailyReward: Int,
-    coins: Int,
-    prestigeLevel: Int,
-    canContinueWithCoins: Boolean = false,
-    onRestart: () -> Unit,
-    onHome: () -> Unit,
-    onPrestige: () -> Unit,
-    canPrestige: Boolean = false,
-    onContinue: (() -> Unit)? = null,
-    onContinueWithCoins: (() -> Unit)? = null,
-    onDoubleDaily: (() -> Unit)? = null,
-    onCoinBonus: (() -> Unit)? = null,
-    adsRemaining: Int = 5
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(SoapColors.NightTop.copy(alpha = 0.55f)),
-        contentAlignment = Alignment.Center
-    ) {
-        GlassSurface(shape = RoundedCornerShape(LuxuryRadius.XL),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                when {
-                    won -> {
-                        Text(
-                            "VICTORY!",
-                            style = LuxuryTypography.DisplaySmall,
-                            color = LuxuryColors.Gold400,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "$finalScore levels cleared!",
-                            style = LuxuryTypography.BodyMedium,
-                            color = Color.White.copy(alpha = 0.7f)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                    zen -> {
-                        Text(
-                            "ZEN COMPLETE",
-                            style = LuxuryTypography.DisplaySmall,
-                            color = theme.accent,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                    daily -> {
-                        Text(
-                            "DAILY COMPLETE",
-                            style = LuxuryTypography.DisplaySmall,
-                            color = theme.accent,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            "Reward +$dailyReward",
-                            style = LuxuryTypography.HeadlineMedium,
-                            color = LuxuryColors.Gold400
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                    isNewHighScore -> {
-                        Text(
-                            "NEW HIGH SCORE",
-                            style = LuxuryTypography.DisplaySmall,
-                            color = LuxuryColors.Gold400,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                    isTimeUp -> {
-                        Text(
-                            "TIME'S UP",
-                            style = LuxuryTypography.DisplaySmall,
-                            color = LuxuryColors.Destructive,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            "Pop bubbles to add time",
-                            style = LuxuryTypography.BodyMedium,
-                            color = Color.White.copy(alpha = 0.7f)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                    else -> {
-                        Text(
-                            "GAME OVER",
-                            style = LuxuryTypography.DisplaySmall,
-                            color = Color.White,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                    }
-                }
-                Text(
-                    "$finalScore",
-                    style = LuxuryTypography.DisplayLarge,
-                    color = Color.White,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    "Best  $highScore",
-                    style = LuxuryTypography.BodyLarge,
-                    color = Color.White.copy(alpha = 0.7f)
-                )
-                if (!zen && !daily) {
-                    Text(
-                        "Coins  $coins",
-                        style = LuxuryTypography.BodyMedium,
-                        color = LuxuryColors.Gold400
-                    )
-                }
-                Spacer(modifier = Modifier.height(LuxurySpacing.LG))
-                LuxuryButton(
-                    text = if (zen) "POP AGAIN" else "PLAY AGAIN",
-                    onClick = onRestart,
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = Icons.Default.PlayArrow
-                )
-                Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                // ── Rewarded Ad Buttons ──
-                if (!zen && !won && !daily && onContinue != null && adsRemaining > 0) {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    LuxuryButton(
-                        text = "CONTINUE · WATCH AD",
-                        onClick = onContinue,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = Icons.Default.PlayArrow
-                    )
-                }
-                if (canContinueWithCoins && onContinueWithCoins != null) {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    LuxuryButton(
-                        text = "CONTINUE · ${EconomyConfig.CONTINUE_COST} COINS",
-                        onClick = onContinueWithCoins,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = LuxuryIcons.Coin
-                    )
-                }
-                if (daily && dailyReward > 0 && onDoubleDaily != null && adsRemaining > 0) {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    LuxuryButton(
-                        text = "DOUBLE REWARD · WATCH AD",
-                        onClick = onDoubleDaily,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = LuxuryIcons.Sparkle
-                    )
-                }
-                if (!zen && onCoinBonus != null && adsRemaining > 0) {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    LuxuryButton(
-                        text = "+50 COINS · WATCH AD",
-                        onClick = onCoinBonus,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = LuxuryIcons.Coin
-                    )
-                }
-                if (adsRemaining <= 5) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "$adsRemaining ads remaining today",
-                        style = LuxuryTypography.LabelSmall,
-                        color = Color.White.copy(alpha = 0.5f),
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                LuxuryButton(
-                    text = "HOME",
-                    onClick = onHome,
-                    modifier = Modifier.fillMaxWidth(),
-                    primary = false,
-                    icon = Icons.Default.Home
-                )
-                if (won && prestigeLevel < 1 && canPrestige) {
-                    Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-                    LuxuryButton(
-                        text = "PRESTIGE · GOLD SKIN + 2X COINS",
-                        onClick = onPrestige,
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = false,
-                        icon = LuxuryIcons.Crown
-                    )
-                }
-                Spacer(modifier = Modifier.height(LuxurySpacing.SM))
-            }
         }
     }
 }
@@ -2280,7 +1382,7 @@ private fun DrawScope.drawClockIcon(cx: Float, cy: Float, s: Float, color: Color
 @Composable
 fun PopMessageView(msg: PopMessage, pxPerWorld: Float = 1f) {
     Text(
-        text = msg.text,
+        text = UiText.pop(msg),
         color = msg.color.copy(alpha = msg.alpha),
         fontSize = (msg.fontSize * msg.scale).sp,
         fontWeight = FontWeight.Bold,

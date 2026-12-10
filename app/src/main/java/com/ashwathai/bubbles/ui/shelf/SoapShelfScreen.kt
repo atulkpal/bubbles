@@ -1,5 +1,9 @@
 package com.ashwathai.bubbles.ui.shelf
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.ashwathai.bubbles.R
+import com.ashwathai.bubbles.domain.model.EconomyConfig
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -144,15 +148,16 @@ fun SoapShelfScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp)
         ) {
+            val closeLabel = stringResource(R.string.close_soap_shelf)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Soap Shelf", color = SoapColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.soap_shelf), color = SoapColors.TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Box(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
                         .background(SoapColors.PillFill)
-                        .clickable(onClickLabel = "Close soap shelf") { onClose() }
-                        .semantics { contentDescription = "Close soap shelf" },
+                        .clickable(onClickLabel = closeLabel) { onClose() }
+                        .semantics { contentDescription = closeLabel },
                     contentAlignment = Alignment.Center
                 ) { Text("✕", color = SoapColors.TextPrimary, fontSize = 16.sp) }
             }
@@ -168,12 +173,12 @@ fun SoapShelfScreen(
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (allOwned) "Every soap collected. Thank you for popping!"
-                        else "$jarDrops / ${SoapShelf.JAR_CAPACITY} drops",
+                        if (allOwned) stringResource(R.string.shelf_all_collected)
+                        else stringResource(R.string.shelf_drops, jarDrops, SoapShelf.JAR_CAPACITY),
                         color = SoapColors.TextPrimary, fontSize = 16.sp
                     )
                     if (next != null) {
-                        Text("Each pop adds a drop. Fill the jar to unlock ${next.name}.", color = SoapColors.TextSecondary, fontSize = 13.sp)
+                        Text(stringResource(R.string.shelf_each_pop, next.name), color = SoapColors.TextSecondary, fontSize = 13.sp)
                     }
                     Spacer(Modifier.height(8.dp))
                     Box(
@@ -195,14 +200,14 @@ fun SoapShelfScreen(
             if (next != null && onWatchForDrops != null) {
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    if (supporter) "+50 drops" else "+50 drops · watch a short video",
+                    if (supporter) stringResource(R.string.shelf_drops_bonus, EconomyConfig.REWARDED_JAR_DROPS) else stringResource(R.string.shelf_drops_bonus_video, EconomyConfig.REWARDED_JAR_DROPS),
                     color = SoapColors.TextPrimary,
                     fontSize = 14.sp,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(SoapColors.PillFill)
                         .border(1.dp, SoapColors.PillStroke, RoundedCornerShape(50))
-                        .clickable(onClickLabel = "Add 50 drops") { onWatchForDrops() }
+                        .clickable(onClickLabel = stringResource(R.string.shelf_add_drops, EconomyConfig.REWARDED_JAR_DROPS)) { onWatchForDrops() }
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 )
             }
@@ -217,20 +222,20 @@ fun SoapShelfScreen(
                     .clip(RoundedCornerShape(18.dp))
                     .background(SoapColors.PillFill)
                     .border(1.dp, SoapColors.PillStroke, RoundedCornerShape(18.dp))
-                    .clickable(onClickLabel = "Use today's soap") { onSelect(todaysSoap.id) }
+                    .clickable(onClickLabel = stringResource(R.string.use_todays_soap)) { onSelect(todaysSoap.id) }
                     .padding(12.dp)
             ) {
                 SoapSwatch(todaysSoap, locked = false, modifier = Modifier.size(52.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Soap of the day", color = SoapColors.TextSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.soap_of_the_day), color = SoapColors.TextSecondary, fontSize = 12.sp)
                     Text(todaysSoap.name, color = SoapColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.Medium)
                     Text(
-                        if (todayOwned) "Yours to keep" else "Free for everyone today",
+                        if (todayOwned) stringResource(R.string.yours_to_keep) else stringResource(R.string.free_today),
                         color = SoapColors.TextSecondary, fontSize = 12.sp
                     )
                 }
-                if (activeSoapId == todaysSoap.id) Text("In use", color = todaysSoap.lamp, fontSize = 13.sp)
+                if (activeSoapId == todaysSoap.id) Text(stringResource(R.string.in_use), color = todaysSoap.lamp, fontSize = 13.sp)
             }
             Spacer(Modifier.height(20.dp))
 
@@ -239,6 +244,7 @@ fun SoapShelfScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                     row.forEach { soap ->
                         val usable = soap.id in unlocked || soap == todaysSoap
+                        val lockedLabel = stringResource(R.string.soap_locked_cd, soap.name)
                         val selected = soap.id == activeSoapId
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -249,8 +255,8 @@ fun SoapShelfScreen(
                                     if (selected) Modifier.border(1.5.dp, soap.lamp, RoundedCornerShape(16.dp))
                                     else Modifier
                                 )
-                                .clickable(enabled = usable, onClickLabel = "Use ${soap.name}") { onSelect(soap.id) }
-                                .semantics { contentDescription = if (usable) soap.name else "${soap.name}, locked" }
+                                .clickable(enabled = usable, onClickLabel = stringResource(R.string.use_soap, soap.name)) { onSelect(soap.id) }
+                                .semantics { contentDescription = if (usable) soap.name else lockedLabel }
                                 .padding(vertical = 10.dp)
                         ) {
                             SoapSwatch(soap, locked = !usable, modifier = Modifier.size(64.dp))
@@ -260,7 +266,7 @@ fun SoapShelfScreen(
                                 color = if (usable) SoapColors.TextPrimary else SoapColors.TextSecondary.copy(alpha = 0.5f),
                                 fontSize = 13.sp
                             )
-                            if (!usable) Text("Locked", color = SoapColors.TextSecondary.copy(alpha = 0.45f), fontSize = 11.sp)
+                            if (!usable) Text(stringResource(R.string.cd_locked), color = SoapColors.TextSecondary.copy(alpha = 0.45f), fontSize = 11.sp)
                         }
                     }
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -275,7 +281,7 @@ fun SoapShelfScreen(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
                     .then(if (activeSoapId == pearl.id) Modifier.border(1.5.dp, pearl.lamp, RoundedCornerShape(18.dp)) else Modifier)
-                    .clickable(enabled = supporter, onClickLabel = "Use ${pearl.name}") { onSelect(pearl.id) }
+                    .clickable(enabled = supporter, onClickLabel = stringResource(R.string.use_soap, pearl.name)) { onSelect(pearl.id) }
                     .padding(10.dp)
             ) {
                 SoapSwatch(pearl, locked = !supporter, modifier = Modifier.size(52.dp))
@@ -283,19 +289,19 @@ fun SoapShelfScreen(
                 Column {
                     Text(pearl.name, color = if (supporter) SoapColors.TextPrimary else SoapColors.TextSecondary, fontSize = 15.sp)
                     Text(
-                        if (supporter) "Supporter soap · thank you" else "Comes with the Supporter Pack (Settings)",
+                        if (supporter) stringResource(R.string.supporter_soap) else stringResource(R.string.comes_with_supporter),
                         color = SoapColors.TextSecondary.copy(alpha = 0.7f), fontSize = 12.sp
                     )
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                if (daysPlayed == 1) "1 day with Hushpop" else "$daysPlayed days with Hushpop",
+                pluralStringResource(R.plurals.days_with_hushpop, daysPlayed, daysPlayed),
                 color = SoapColors.TextSecondary, fontSize = 13.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
             Text(
-                "Missed a day? No worries, it never resets.",
+                stringResource(R.string.never_resets),
                 color = SoapColors.TextSecondary.copy(alpha = 0.6f), fontSize = 12.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
@@ -321,7 +327,7 @@ fun SoapUnlockedChip(soap: Soap, onDismiss: () -> Unit) {
         ) {
             SoapSwatch(soap, locked = false, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
-            Text("New soap · ${soap.name}", color = SoapColors.TextPrimary, fontSize = 15.sp)
+            Text(stringResource(R.string.new_soap, soap.name), color = SoapColors.TextPrimary, fontSize = 15.sp)
         }
     }
 }
@@ -335,7 +341,7 @@ fun BreatheSummaryChip(breaths: Int, onDismiss: () -> Unit) {
     }
     Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 72.dp), contentAlignment = Alignment.TopCenter) {
         Text(
-            if (breaths == 1) "Nice. 1 calm breath." else "Nice. $breaths calm breaths.",
+            pluralStringResource(R.plurals.calm_breaths, breaths, breaths),
             color = SoapColors.TextPrimary,
             fontSize = 16.sp,
             modifier = Modifier

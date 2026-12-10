@@ -29,7 +29,9 @@ data class Bubble(
     val bubbleType: BubbleType = BubbleType.NORMAL,
     var health: Int = 1,
     var cracked: Boolean = false,
-    val splitGeneration: Int = 0
+    val splitGeneration: Int = 0,
+    /** Still sliding in from off-screen: walls don't bounce it until it is fully inside (B27). */
+    val entering: Boolean = false
 )
 
 data class PopMessage(
@@ -41,8 +43,15 @@ data class PopMessage(
     var rotation: Float = 0f,
     var scale: Float = 1f,
     val color: Color = Color.White,
-    val fontSize: Int = 26
+    val fontSize: Int = 26,
+    /** What the text says, so the UI can show it in the player's language; [text] is the English fallback. */
+    val word: PopWord? = null,
+    val n: Int = 0,
+    val n2: Int = 0
 )
+
+/** Words that float up after a pop. The UI turns each into a translated string. */
+enum class PopWord { CRACK, BOSS_HITS, BOSS_DOWN, CHAIN, COMBO, NEW_TYPE, PRAISE }
 
 data class Particle(
     val id: Long,
@@ -92,16 +101,14 @@ sealed class GameState {
         val highScore: Int,
         val currentLevel: Int,
         val bubblesPoppedThisLevel: Int,
-        val isZen: Boolean = false,
-        val isDaily: Boolean = false
+        val isZen: Boolean = false
     ) : GameState()
 
     data class Paused(
         val score: Int,
         val highScore: Int,
         val currentLevel: Int,
-        val isZen: Boolean = false,
-        val isDaily: Boolean = false
+        val isZen: Boolean = false
     ) : GameState()
 
     data class GameOver(
@@ -111,8 +118,6 @@ sealed class GameState {
         val isTimeUp: Boolean = false,
         val won: Boolean = false,
         val zen: Boolean = false,
-        val daily: Boolean = false,
-        val dailyReward: Int = 0,
         val currentLevel: Int = 1
     ) : GameState()
 
@@ -307,8 +312,6 @@ object EconomyConfig {
     const val UPGRADE_MAX = 5
     const val CONTINUE_COST = 50        // coins to continue after game over (+15s)
     const val CONTINUE_TIME_BONUS = 15f  // seconds added on continue
-    const val DAILY_REWARD = 100
-    const val DAILY_TIME_LIMIT = 60f
     const val ZEN_MAX_BUBBLES = 18
     const val FLOAT_MAX_BUBBLES = 7        // calm: a handful on screen at once
     const val FLOAT_SPAWN_INTERVAL = 1.8f  // seconds between new rising bubbles
@@ -318,7 +321,6 @@ object EconomyConfig {
     const val REWARDED_JAR_DROPS = 50      // opt-in video on the Soap Shelf
     const val CHALLENGE_MIN_TIME_SEC = 30f // relaunch: no Challenge timer under 30 s
     const val COMBO_BONUS_CAP = 10       // combo coin bonus stops growing past this combo
-    const val PRESTIGE_UNLOCK_LEVEL = 20 // prestige needs level 20 cleared
 
     // ── Between-level interstitials ──
     // None until the player has cleared level 6, then every 3rd cleared level (6, 9, 12…).
@@ -350,9 +352,8 @@ data class EconomyState(
     val lifetimePops: Long = 0,
     val maxCombo: Int = 0,
     val gamesPlayed: Int = 0,
+    /** Read-only since 1.3: players who prestiged before keep their 2x coins. */
     val prestigeLevel: Int = 0,
-    val dailyDate: String = "",
-    val dailyBest: Int = 0,
     val seenBubbleTypes: Set<String> = emptySet(),
     val unlockedAchievements: Set<String> = emptySet(),
     val popsToday: Int = 0,

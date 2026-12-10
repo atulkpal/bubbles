@@ -2,7 +2,10 @@ package com.ashwathai.bubbles
 
 import android.app.Activity
 import android.content.Context
+import android.telephony.TelephonyManager
 import android.util.Log
+import com.ashwathai.bubbles.domain.model.AdConsent
+import com.ashwathai.bubbles.domain.model.AdConsentRules
 import com.unity3d.mediation.LevelPlay
 import com.unity3d.mediation.LevelPlayAdError
 import com.unity3d.mediation.LevelPlayAdInfo
@@ -74,6 +77,50 @@ object LevelPlayAdManager {
     val nonRewardedAllowed: Boolean
         get() = sessionCount > AD_FREE_SESSIONS && !BillingManager.adsRemoved.value
 
+    // ── Ad consent (V1.4_SPEC §1): applied before LevelPlay.init, changeable in Settings ──
+    private const val KEY_CONSENT = "ads_consent"
+    private val _consent = MutableStateFlow(AdConsent.UNKNOWN)
+    val consent: StateFlow<AdConsent> = _consent.asStateFlow()
+    /** Device country (SIM, then network, then locale); null if unknown. */
+    var country: String? = null
+        private set
+
+    /** Show the one-time choice card? */
+    val shouldAskConsent: Boolean get() = AdConsentRules.shouldAsk(_consent.value, country)
+
+    /** Settings toggle position. */
+    val personalisedAdsOn: Boolean get() = AdConsentRules.toggleOn(_consent.value, country)
+
+    fun setConsent(granted: Boolean) {
+        val value = if (granted) AdConsent.GRANTED else AdConsent.DENIED
+        _consent.value = value
+        appContext?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()
+            ?.putString(KEY_CONSENT, value.name)?.apply()
+        applyConsent()
+    }
+
+    private fun applyConsent() {
+        AdConsentRules.sdkConsent(_consent.value, country)?.let { LevelPlay.setConsent(it) }
+        LevelPlay.setMetaData("do_not_sell", AdConsentRules.doNotSell(_consent.value).toString())
+    }
+
+    private fun detectCountry(context: Context): String? {
+        // QA only (debug builds): `adb shell setprop debug.hushpop.country FR` to see the EEA flow.
+        if (BuildConfig.DEBUG) {
+            val forced = runCatching {
+                Class.forName("android.os.SystemProperties")
+                    .getMethod("get", String::class.java).invoke(null, "debug.hushpop.country") as String
+            }.getOrNull()
+            if (!forced.isNullOrBlank()) return forced.uppercase()
+        }
+        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        return AdConsentRules.pickCountry(
+            runCatching { tm?.simCountryIso }.getOrNull(),
+            runCatching { tm?.networkCountryIso }.getOrNull(),
+            java.util.Locale.getDefault().country
+        )
+    }
+
     private var adsShownToday = 0
     private const val MAX_ADS_PER_DAY = 5
     private var lastAdDate = ""
@@ -86,9 +133,16 @@ object LevelPlayAdManager {
         appContext = context.applicationContext
         loadDailyCount()
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { p ->
-            sessionCount = p.getInt(KEY_SESSIONS, 0) + 1
-            p.edit().putInt(KEY_SESSIONS, sessionCount).apply()
+            if (sessionCount == 0) { // once per process, not again on an init retry
+                sessionCount = p.getInt(KEY_SESSIONS, 0) + 1
+                p.edit().putInt(KEY_SESSIONS, sessionCount).apply()
+            }
+            _consent.value = runCatching { AdConsent.valueOf(p.getString(KEY_CONSENT, null) ?: "") }
+                .getOrDefault(AdConsent.UNKNOWN)
         }
+        country = detectCountry(context.applicationContext)
+        // Consent before init, so no ad request ever goes out with an unasked "yes".
+        applyConsent()
 
         // Privacy signal, set before init: a general-audience game, not directed at
         // children (must match the Play Console target-audience setting).

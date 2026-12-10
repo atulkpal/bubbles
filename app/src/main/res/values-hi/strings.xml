@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from one table (en + hi); edit both languages together. -->
+<resources>
+    <string name="paused">रुका हुआ</string>
+    <string name="pause_take_a_breath">एक गहरी साँस लें।</string>
+    <string name="resume">फिर शुरू करें</string>
+    <string name="restart_level">लेवल फिर से शुरू करें</string>
+    <string name="home">होम</string>
+    <string name="level_n">लेवल %1$d</string>
+    <string name="level_clear">पूरा हुआ!</string>
+    <string name="cd_star_earned">स्टार मिला</string>
+    <string name="cd_star_not_earned">स्टार नहीं मिला</string>
+    <string name="best_n">सबसे अच्छा %1$d</string>
+    <string name="plus_coins">+%1$d सिक्के</string>
+    <string name="level_unlocked">लेवल %1$d खुल गया</string>
+    <string name="next_level_n">अगला: लेवल %1$d</string>
+    <string name="coins_watch_video">+%1$d सिक्के · छोटा वीडियो देखें</string>
+    <string name="all_levels_cleared">सारे लेवल पूरे</string>
+    <string name="all_levels_cleared_sub">आपने सारे %1$d लेवल पूरे कर लिए। बहुत बढ़िया।</string>
+    <string name="times_up">समय पूरा</string>
+    <string name="times_up_hint">हर पॉप से थोड़ा समय जुड़ता है।</string>
+    <string name="new_best">नया रिकॉर्ड!</string>
+    <string name="coins_n">सिक्के %1$d</string>
+    <string name="try_again">फिर कोशिश करें</string>
+    <string name="continue_watch_video">जारी रखें · छोटा वीडियो देखें</string>
+    <string name="continue_coins">जारी रखें · %1$d सिक्के</string>
+    <string name="consent_title">विज्ञापनों से Hushpop मुफ़्त रहता है</string>
+    <string name="consent_body">क्या हमारे विज्ञापन पार्टनर आपके डिवाइस की विज्ञापन ID से आपकी पसंद के विज्ञापन दिखा सकते हैं? विज्ञापन दोनों हालात में दिखेंगे। आप इसे कभी भी सेटिंग्स में बदल सकते हैं।</string>
+    <string name="consent_allow">अनुमति दें</string>
+    <string name="consent_deny">अनुमति न दें</string>
+    <string name="settings_title">सेटिंग्स</string>
+    <string name="close_settings">सेटिंग्स बंद करें</string>
+    <string name="coins_pill">%1$d सिक्के</string>
+    <string name="audio_haptics">आवाज़ और वाइब्रेशन</string>
+    <string name="sound">आवाज़</string>
+    <string name="music">संगीत</string>
+    <string name="effects_volume">इफ़ेक्ट की आवाज़</string>
+    <string name="music_volume">संगीत की आवाज़</string>
+    <string name="haptics">वाइब्रेशन</string>
+    <string name="reduced_motion">कम हलचल</string>
+    <string name="premium">प्रीमियम</string>
+    <string name="supporter_pack">सपोर्टर पैक</string>
+    <string name="supporter_pack_body">सारे विज्ञापन हमेशा के लिए हटाता है, Moonlit Pearl साबुन खोलता है, और बोनस वीडियो का इनाम तुरंत मिलता है। एक व्यक्ति के स्टूडियो का साथ देने के लिए धन्यवाद।</string>
+    <string name="become_supporter">सपोर्टर बनें</string>
+    <string name="supporter_thanks">सपोर्टर · कोई विज्ञापन नहीं · धन्यवाद</string>
+    <string name="privacy">प्राइवेसी</string>
+    <string name="personalised_ads">पसंद के हिसाब से विज्ञापन</string>
+    <string name="personalised_ads_help">चालू होने पर हमारे विज्ञापन पार्टनर आपके डिवाइस की विज्ञापन ID से आपकी पसंद के विज्ञापन दिखा सकते हैं। बंद होने पर भी विज्ञापन दिखेंगे, बस आपकी पसंद के हिसाब से नहीं।</string>
+    <string name="achievements">उपलब्धियाँ</string>
+    <string name="achievements_count">%2$d में से %1$d मिलीं</string>
+    <string name="stats">आँकड़े</string>
+    <string name="stat_lifetime_pops">कुल पॉप</string>
+    <string name="stat_best_combo">सबसे बड़ा कॉम्बो</string>
+    <string name="stat_games_played">खेले गए गेम</string>
+    <string name="stat_days">Hushpop के साथ दिन</string>
+    <string name="stat_soaps">जमा किए साबुन</string>
+    <string name="about">जानकारी</string>
+    <string name="about_tagline">एक शांत बुलबुला खिलौना। फोड़ें, साँस लें, दोहराएँ।</string>
+    <string name="copyright">© 2026 Ashwath AI. सर्वाधिकार सुरक्षित।</string>
+    <string name="link_delete_data">डेटा हटाएँ</string>
+    <string name="cd_unlocked">खुला</string>
+    <string name="cd_locked">बंद</string>
+    <string name="keep_playing_reveal">जानने के लिए खेलते रहें</string>
+    <string name="achievement_unlocked">उपलब्धि मिली</string>
+    <string name="ach_pops_100">पहले सौ</string>
+    <string name="ach_pops_100_d">100 बुलबुले फोड़ें</string>
+    <string name="ach_pops_1000">पॉप के शौकीन</string>
+    <string name="ach_pops_1000_d">1,000 बुलबुले फोड़ें</string>
+    <string name="ach_pops_10000">बुलबुला लीजेंड</string>
+    <string name="ach_pops_10000_d">10,000 बुलबुले फोड़ें</string>
+    <string name="ach_combo_10">चेन की शुरुआत</string>
+    <string name="ach_combo_10_d">10x कॉम्बो बनाएँ</string>
+    <string name="ach_combo_25">कॉम्बो कलाकार</string>
+    <string name="ach_combo_25_d">25x कॉम्बो बनाएँ</string>
+    <string name="ach_combo_50">कॉम्बो मास्टर</string>
+    <string name="ach_combo_50_d">50x कॉम्बो बनाएँ</string>
+    <string name="ach_level_5">आगे बढ़ रहे हैं</string>
+    <string name="ach_level_5_d">लेवल 5 पूरा करें</string>
+    <string name="ach_level_20">गहरे गोताखोर</string>
+    <string name="ach_level_20_d">लेवल 20 पूरा करें</string>
+    <string name="ach_soap_1">पहला साबुन</string>
+    <string name="ach_soap_1_d">जार भरें और नया साबुन खोलें</string>
+    <string name="ach_soaps_all">साबुन संग्रहकर्ता</string>
+    <string name="ach_soaps_all_d">शेल्फ़ के सारे साबुन जमा करें</string>
+    <string name="ach_games_10">रोज़ के खिलाड़ी</string>
+    <string name="ach_games_10_d">10 गेम खेलें</string>
+    <string name="ach_days_7">एक शांत हफ़्ता</string>
+    <string name="ach_days_7_d">7 अलग-अलग दिन पॉप करें</string>
+    <string name="open_soap_shelf">साबुन शेल्फ़ खोलें</string>
+    <string name="open_menu">मेन्यू खोलें</string>
+    <string name="menu">मेन्यू</string>
+    <string name="breathe_for">कितनी देर साँस लें</string>
+    <string name="breathe">साँस लें</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="blow_hint">कहीं भी दबाकर रखें और अपना बुलबुला फुलाएँ</string>
+    <string name="breathe_end">बस करें</string>
+    <string name="breath_in">साँस अंदर…</string>
+    <string name="breath_hold">रोकें…</string>
+    <string name="breath_out">साँस बाहर…</string>
+    <string name="breath_pop">धीरे से फोड़ें</string>
+    <string name="score">स्कोर</string>
+    <string name="best">बेस्ट</string>
+    <string name="level">लेवल</string>
+    <string name="seconds_short">%1$d से.</string>
+    <string name="bubbles_left">बचे बुलबुले: %1$d</string>
+    <string name="pause">रोकें</string>
+    <string name="combo_x">कॉम्बो x%1$d</string>
+    <string name="pu_slow">धीमा</string>
+    <string name="pu_freeze">जमाओ</string>
+    <string name="pu_multi">मल्टी</string>
+    <string name="pu_prism">प्रिज़्म</string>
+    <string name="pop_crack">चटक!</string>
+    <string name="pop_boss">बॉस %1$d</string>
+    <string name="pop_boss_down">बॉस गिरा! +%1$d</string>
+    <string name="pop_chain">चेन x%1$d! +%2$d</string>
+    <string name="pop_combo">कॉम्बो x%1$d!</string>
+    <string name="pop_new_type">नया: %1$s</string>
+    <string name="type_bomb">बम</string>
+    <string name="type_frozen">बर्फ़ीला</string>
+    <string name="type_rainbow">इंद्रधनुष</string>
+    <string name="type_boss">बॉस</string>
+    <string name="ad_limit_today">आज के बोनस वीडियो खत्म। कल फिर आइए!</string>
+    <string name="ad_try_again_in">%1$d सेकंड बाद फिर कोशिश करें।</string>
+    <string name="ad_unavailable">अभी कोई वीडियो नहीं है। थोड़ी देर में फिर कोशिश करें।</string>
+    <string name="menu_tagline">फोड़ें · साँस लें · दोहराएँ</string>
+    <string name="mode_float">फ़्लोट</string>
+    <string name="challenge_all_cleared">चैलेंज · सारे %1$d पूरे</string>
+    <string name="challenge_level">चैलेंज · लेवल %1$d</string>
+    <string name="hide_levels">लेवल छिपाएँ</string>
+    <string name="choose_level">लेवल चुनें</string>
+    <string name="play_level">लेवल %1$d खेलें</string>
+    <string name="menu_footer">फ़्लोट अंतहीन और शांत है। जब कोई लक्ष्य चाहिए, तो चैलेंज में समय वाले 20 लेवल हैं।</string>
+    <string name="soap_shelf">साबुन शेल्फ़</string>
+    <string name="close_soap_shelf">साबुन शेल्फ़ बंद करें</string>
+    <string name="shelf_all_collected">सारे साबुन जमा हो गए। पॉप करने के लिए धन्यवाद!</string>
+    <string name="shelf_drops">%1$d / %2$d बूँदें</string>
+    <string name="shelf_each_pop">हर पॉप से एक बूँद जुड़ती है। %1$s खोलने के लिए जार भरें।</string>
+    <string name="shelf_drops_bonus">+%1$d बूँदें</string>
+    <string name="shelf_drops_bonus_video">+%1$d बूँदें · छोटा वीडियो देखें</string>
+    <string name="shelf_add_drops">%1$d बूँदें जोड़ें</string>
+    <string name="use_todays_soap">आज का साबुन इस्तेमाल करें</string>
+    <string name="soap_of_the_day">आज का साबुन</string>
+    <string name="yours_to_keep">अब यह आपका है</string>
+    <string name="free_today">आज सबके लिए मुफ़्त</string>
+    <string name="in_use">इस्तेमाल में</string>
+    <string name="use_soap">%1$s इस्तेमाल करें</string>
+    <string name="soap_locked_cd">%1$s, बंद</string>
+    <string name="supporter_soap">सपोर्टर साबुन · धन्यवाद</string>
+    <string name="comes_with_supporter">सपोर्टर पैक के साथ मिलता है (सेटिंग्स)</string>
+    <string name="never_resets">कोई दिन छूट गया? कोई बात नहीं, यह गिनती कभी शून्य नहीं होती।</string>
+    <string name="new_soap">नया साबुन · %1$s</string>
+    <plurals name="videos_left_today">
+        <item quantity="one">आज %d वीडियो बाकी</item>
+        <item quantity="other">आज %d वीडियो बाकी</item>
+    </plurals>
+    <plurals name="pops_today">
+        <item quantity="one">आज %d पॉप</item>
+        <item quantity="other">आज %d पॉप</item>
+    </plurals>
+    <plurals name="minutes_short">
+        <item quantity="one">%d मिनट</item>
+        <item quantity="other">%d मिनट</item>
+    </plurals>
+    <plurals name="days_with_hushpop">
+        <item quantity="one">Hushpop के साथ %d दिन</item>
+        <item quantity="other">Hushpop के साथ %d दिन</item>
+    </plurals>
+    <plurals name="calm_breaths">
+        <item quantity="one">बढ़िया। %d शांत साँस।</item>
+        <item quantity="other">बढ़िया। %d शांत साँसें।</item>
+    </plurals>
+    <string-array name="praise">
+        <item>पॉप!</item>
+        <item>शानदार!</item>
+        <item>वाह!</item>
+        <item>बूम!</item>
+        <item>बढ़िया!</item>
+        <item>बुलबुला!</item>
+        <item>जादू!</item>
+        <item>छपाक!</item>
+        <item>कमाल!</item>
+        <item>चमकदार!</item>
+        <item>सुकून!</item>
+        <item>सुंदर!</item>
+    </string-array>
+</resources>

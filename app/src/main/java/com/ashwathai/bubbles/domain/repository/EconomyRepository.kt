@@ -17,8 +17,6 @@ interface EconomyRepository {
     suspend fun addJarDrops(drops: Int): List<String>
     suspend fun recordMaxCombo(combo: Int)
     suspend fun recordGamePlayed()
-    suspend fun prestige()
-    suspend fun completeDailyChallenge(score: Int, date: String)
     suspend fun markBubbleTypeSeen(type: String)
 
     /**
