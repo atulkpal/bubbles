@@ -17,7 +17,7 @@ LISTINGS = {
 • Sin conexión, sin cuenta, unos 11 MB.
 • Pack de Apoyo (opcional, pago único): quita todos los anuncios y añade el jabón Moonlit Pearl.
 
-Antiestrés, relajación, burbujas, ASMR, juego relajante, calma, respiración.""",
+Explota burbujas para tomarte un respiro cuando aprieta el estrés: un juego relajante y gratis, con sonidos ASMR y respiración consciente, que funciona sin internet.""",
     },
     "pt-BR": {
         "title": "Hushpop: Bolhas Antiestresse",
@@ -34,7 +34,7 @@ Antiestrés, relajación, burbujas, ASMR, juego relajante, calma, respiración."
 • Offline, sem conta, cerca de 11 MB.
 • Pacote Apoiador (opcional, compra única): remove todos os anúncios e adiciona o sabonete Moonlit Pearl.
 
-Antiestresse, relaxar, bolhas, ASMR, jogo relaxante, calma, respiração.""",
+Estoure bolhas para dar uma pausa quando o estresse apertar: um jogo relaxante e grátis, com sons ASMR e respiração consciente, que funciona sem internet.""",
     },
     "id": {
         "title": "Hushpop: Pecahkan Gelembung",
@@ -51,7 +51,7 @@ Antiestresse, relaxar, bolhas, ASMR, jogo relaxante, calma, respiração.""",
 • Offline, tanpa akun, sekitar 11 MB.
 • Paket Pendukung (opsional, sekali bayar): menghapus semua iklan dan menambah sabun Moonlit Pearl.
 
-Anti stres, santai, gelembung, ASMR, game santai, tenang, pernapasan.""",
+Pecahkan gelembung untuk istirahat sejenak saat stres datang: game santai gratis dengan suara ASMR dan latihan pernapasan, bisa dimainkan tanpa internet.""",
     },
     "de-DE": {
         "title": "Hushpop: Blasen & Entspannung",
@@ -68,7 +68,7 @@ Anti stres, santai, gelembung, ASMR, game santai, tenang, pernapasan.""",
 • Offline, ohne Konto, etwa 11 MB.
 • Unterstützer-Paket (optional, einmalig): entfernt alle Werbung und fügt die Seife Moonlit Pearl hinzu.
 
-Anti-Stress, Entspannung, Blasen, ASMR, entspannendes Spiel, Ruhe, Atmen.""",
+Lass Blasen platzen, wenn der Stress steigt: ein kostenloses, entspannendes Spiel mit ASMR-Sounds und achtsamem Atmen, das auch ohne Internet funktioniert.""",
     },
     "fr-FR": {
         "title": "Hushpop: Bulles Anti-stress",
@@ -85,7 +85,7 @@ Anti-Stress, Entspannung, Blasen, ASMR, entspannendes Spiel, Ruhe, Atmen.""",
 • Hors ligne, sans compte, environ 11 Mo.
 • Pack Soutien (facultatif, achat unique) : retire toutes les pubs et ajoute le savon Moonlit Pearl.
 
-Anti-stress, détente, bulles, ASMR, jeu relaxant, calme, respiration.""",
+Éclatez des bulles pour souffler quand le stress monte : un jeu relaxant et gratuit, avec des sons ASMR et une respiration guidée, qui marche sans internet.""",
     },
     "tr-TR": {
         "title": "Hushpop: Baloncuk Patlat",
@@ -102,7 +102,7 @@ Anti-stress, détente, bulles, ASMR, jeu relaxant, calme, respiration.""",
 • Çevrimdışı, hesap yok, yaklaşık 11 MB.
 • Destekçi Paketi (isteğe bağlı, tek seferlik): tüm reklamları kaldırır ve Moonlit Pearl sabununu ekler.
 
-Stres atma, rahatlama, baloncuk, ASMR, rahatlatıcı oyun, sakinlik, nefes.""",
+Stres arttığında baloncuk patlatarak mola ver: ASMR sesleri ve nefes egzersiziyle, internetsiz de çalışan ücretsiz, rahatlatıcı bir oyun.""",
     },
     "ja-JP": {
         "title": "Hushpop：シャボン玉でリラックス",
@@ -119,7 +119,7 @@ Stres atma, rahatlama, baloncuk, ASMR, rahatlatıcı oyun, sakinlik, nefes.""",
 ・オフライン、アカウント不要、約11MB。
 ・サポーターパック（任意・買い切り）：広告をすべて削除し、ソープ「Moonlit Pearl」を追加。
 
-ストレス解消、リラックス、シャボン玉、ASMR、癒やしゲーム、呼吸。""",
+ストレスを感じたら、シャボン玉を割ってひと休み。ASMRの音と呼吸ガイドで癒やされる、オフラインでも遊べる無料のリラックスゲームです。""",
     },
     "ko-KR": {
         "title": "Hushpop: 비눗방울 힐링 팝",
@@ -136,7 +136,7 @@ Stres atma, rahatlama, baloncuk, ASMR, rahatlatıcı oyun, sakinlik, nefes.""",
 • 오프라인, 계정 불필요, 약 11MB.
 • 서포터 팩(선택, 1회 구매): 모든 광고 제거 + 비누 'Moonlit Pearl' 추가.
 
-스트레스 해소, 힐링, 비눗방울, ASMR, 힐링 게임, 휴식, 호흡.""",
+스트레스가 쌓일 때 비눗방울을 터뜨리며 잠깐 쉬어 가세요. ASMR 소리와 호흡 가이드가 있는 무료 힐링 게임으로, 인터넷 없이도 즐길 수 있어요.""",
     },
 }
 LISTINGS["es-ES"] = dict(LISTINGS["es-419"])

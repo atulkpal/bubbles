@@ -24,7 +24,7 @@ Need a quiet minute? Pop real-looking soap bubbles and let your shoulders drop. 
 • **Offline, no account, about 11 MB.**
 • **Supporter Pack (optional, one-time):** removes every ad and adds the Moonlit Pearl soap.
 
-Stress relief, anti stress, relaxing game, satisfying ASMR bubble popping, calm, zen, mindful breathing, bubble wrap feel. Free, works without wifi.
+Pop bubbles for a calm break whenever stress builds up: a free, relaxing game with satisfying ASMR sounds and mindful breathing that works without wifi.
 
 ## Every claim → code (QA playbook rule 4)
 | Claim | Where it is real |
