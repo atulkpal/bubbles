@@ -22,12 +22,16 @@ object CaptureMode {
         private set
     var soapId: String? = null
         private set
+    /** `--ez breathe true`: start a 1-minute Breathe session right after the SYNC flash. */
+    var breathe: Boolean = false
+        private set
 
     fun readIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG || intent == null) return
         if (intent.getBooleanExtra("capture", false)) {
             enabled = true
             soapId = intent.getStringExtra("soap")
+            breathe = intent.getBooleanExtra("breathe", false)
             log("START", "soap=${soapId ?: "default"}")
         }
     }

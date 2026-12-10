@@ -99,6 +99,7 @@ def main():
     ap.add_argument("--music", type=float, default=0.22, help="rain/music bed level 0..1")
     ap.add_argument("--reuse", default="", help="process an existing capture dir (skip recording)")
     ap.add_argument("--skip", type=float, default=0.0, help="extra seconds to skip after the first pop")
+    ap.add_argument("--breathe", action="store_true", help="record a Breathe session (no taps; clip starts at the flash)")
     a = ap.parse_args()
 
     os.environ["MSYS_NO_PATHCONV"] = "1"
@@ -115,7 +116,8 @@ def main():
     video = os.path.join(work, "screen.webm")
     adb("emu", "screenrecord", "start", "--time-limit", str(a.record), "--bit-rate", "20000000", video)
     time.sleep(0.8)
-    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "capture", "true", "--es", "soap", a.soap)
+    adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "capture", "true", "--es", "soap", a.soap,
+        *(["--ez", "breathe", "true"] if a.breathe else []))
     # Wait for the SYNC flash (cold start on the emulator can take several seconds),
     # then play; pops before the flash are ignored anyway.
     for _ in range(40):
@@ -124,8 +126,8 @@ def main():
         time.sleep(0.5)
     time.sleep(0.5)
     t0 = time.time()
-    blew = a.blow_at <= 0
-    while time.time() - t0 < a.record - 5:
+    blew = a.blow_at <= 0 or a.breathe
+    while not a.breathe and time.time() - t0 < a.record - 5:
         el = time.time() - t0
         if not blew and el >= a.blow_at:
             adb("shell", "input", "swipe", "540", "1500", "560", "1470", "2300")
@@ -166,10 +168,13 @@ def finish(a, work, video, log):
 
     pops = [(vt(t), extra) for n, t, extra in events if n == "POP"]
     after = [p for p in pops if p[0] > flash_end + 0.5]
-    if not after:
-        raise SystemExit("no pops after the flash")
-    later = [p for p in after if p[0] >= after[0][0] + a.skip]
-    start = later[0][0] + 0.06  # first frame already mid-pop
+    if a.breathe:
+        start = flash_end + 0.4 + a.skip  # Breathe: begin with the first inhale
+    else:
+        if not after:
+            raise SystemExit("no pops after the flash")
+        later = [p for p in after if p[0] >= after[0][0] + a.skip]
+        start = later[0][0] + 0.06  # first frame already mid-pop
     dur = min(a.cut, max(ts) - start - 0.2)
 
     # ── soundtrack from the game's own files ──

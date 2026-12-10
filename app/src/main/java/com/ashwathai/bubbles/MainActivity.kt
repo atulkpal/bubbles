@@ -232,7 +232,7 @@ class MainActivity : ComponentActivity() {
             BubblesTheme {
                 Box(Modifier.fillMaxSize()) {
                     BubbleScreen(gameViewModel)
-                    if (CaptureMode.enabled) CaptureSyncFlash()
+                    if (CaptureMode.enabled) CaptureSyncFlash(onSynced = { if (CaptureMode.breathe) gameViewModel.startBreathe(1) })
                 }
             }
         }
@@ -697,7 +697,7 @@ fun BreatheOverlay(phase: BreathCycle.Phase, secondsLeft: Int, accent: Color, on
 
 /** Capture mode: a 300 ms full-white frame at start, logged as SYNC, to align sound with video. */
 @Composable
-fun CaptureSyncFlash() {
+fun CaptureSyncFlash(onSynced: () -> Unit = {}) {
     var show by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(1_500) // let the first frames settle
@@ -706,6 +706,7 @@ fun CaptureSyncFlash() {
         CaptureMode.log("SYNC")
         kotlinx.coroutines.delay(300)
         show = false
+        onSynced()
     }
     if (show) Box(Modifier.fillMaxSize().background(Color.White))
 }
@@ -883,7 +884,10 @@ fun GameScreen(
         messages.forEach { PopMessageView(it, pxPerWorld) }
 
         if (CaptureMode.enabled) {
-            // Capture mode: no HUD at all, just bubbles.
+            // Capture mode: no HUD at all, just bubbles (and the Breathe guide when a session runs).
+            if (breathePhase != null) {
+                BreatheOverlay(phase = breathePhase, secondsLeft = breatheSecondsLeft, accent = soap.lamp, onEnd = onEndBreathe)
+            }
         } else if (isZen) {
             FloatHud(
                 popsToday = popsToday, onMenu = onMenu,
