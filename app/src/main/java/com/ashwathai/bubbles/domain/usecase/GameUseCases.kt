@@ -6,6 +6,7 @@ import com.ashwathai.bubbles.domain.model.GameConfig
 import com.ashwathai.bubbles.domain.model.LevelConfig
 import com.ashwathai.bubbles.domain.model.Particle
 import com.ashwathai.bubbles.domain.model.PopMessage
+import com.ashwathai.bubbles.domain.model.PopWord
 import com.ashwathai.bubbles.domain.model.PowerUpType
 import androidx.compose.ui.graphics.Color
 import com.ashwathai.bubbles.ui.theme.luxury.LuxuryColors
@@ -16,6 +17,20 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
+
+/**
+ * Where a Challenge bubble starts (B27): a random point just outside one of the four edges,
+ * so it slides in from anywhere along that edge instead of popping out of a corner.
+ */
+internal fun edgeSpawnPoint(width: Float, height: Float, radius: Float, random: Random): Pair<Float, Float> {
+    val along = 0.1f + random.nextFloat() * 0.8f
+    return when (random.nextInt(4)) {
+        0 -> Pair(along * width, -radius)            // top
+        1 -> Pair(width + radius, along * height)    // right
+        2 -> Pair(along * width, height + radius)    // bottom
+        else -> Pair(-radius, along * height)        // left
+    }
+}
 
 /** Level at which each special bubble type unlocks (spec: Spawn Balance). */
 internal fun unlockLevelFor(type: BubbleType): Int = when (type) {
@@ -75,15 +90,7 @@ class SpawnBubblesUseCase {
 
     private fun spawnBoss(config: GameConfig, levelConfig: LevelConfig, width: Float, height: Float, random: Random): Bubble {
         val radius = config.minRadius * 2.6f
-        val side = random.nextInt(4)
-        var x = 0f
-        var y = 0f
-        when (side) {
-            0 -> { x = -radius; y = -radius }
-            1 -> { x = width + radius; y = -radius }
-            2 -> { x = -radius; y = height + radius }
-            3 -> { x = width + radius; y = height + radius }
-        }
+        val (x, y) = edgeSpawnPoint(width, height, radius, random)
         val targetX = width * 0.4f + random.nextFloat() * width * 0.2f
         val targetY = height * 0.4f + random.nextFloat() * height * 0.2f
         val dx = targetX - x
@@ -100,7 +107,8 @@ class SpawnBubblesUseCase {
             vy = if (dist > 0) (dy / dist) * speed else 0f,
             level = 3,
             bubbleType = BubbleType.BOSS,
-            health = 5
+            health = 5,
+            entering = true
         )
     }
 
@@ -117,15 +125,7 @@ class SpawnBubblesUseCase {
     ): Bubble {
         val level = random.nextInt(config.maxBubbleLevel - 1) + 2
         val radius = config.minRadius + (level * config.radiusStep)
-        val side = random.nextInt(4)
-        var x = 0f
-        var y = 0f
-        when (side) {
-            0 -> { x = -radius; y = -radius }
-            1 -> { x = width + radius; y = -radius }
-            2 -> { x = -radius; y = height + radius }
-            3 -> { x = width + radius; y = height + radius }
-        }
+        val (x, y) = edgeSpawnPoint(width, height, radius, random)
 
         val targetX = width * 0.2f + random.nextFloat() * width * 0.6f
         val targetY = height * 0.2f + random.nextFloat() * height * 0.6f
@@ -213,7 +213,8 @@ class SpawnBubblesUseCase {
             isPowerUp = isPowerUp,
             powerUpType = powerUpType,
             bubbleType = bubbleType,
-            health = if (bubbleType == BubbleType.FROZEN) 2 else 1
+            health = if (bubbleType == BubbleType.FROZEN) 2 else 1,
+            entering = true
         )
     }
 }
@@ -300,6 +301,12 @@ class UpdateBubblesUseCase {
             }
 
             val radius = bubble.radius
+            // B27: a bubble sliding in from off-screen is not bounced until it is fully inside.
+            val entering = bubble.entering &&
+                !(newX - radius >= 0 && newX + radius <= width && newY - radius >= 0 && newY + radius <= height)
+            if (entering) {
+                return@map bubble.copy(x = newX, y = newY, vx = newVx, vy = newVy, entering = true)
+            }
             if (newX - radius < 0) {
                 newX = radius
                 newVx = abs(newVx) * 0.8f
@@ -316,7 +323,7 @@ class UpdateBubblesUseCase {
                 newVy = -abs(newVy) * 0.8f
             }
 
-            bubble.copy(x = newX, y = newY, vx = newVx, vy = newVy)
+            bubble.copy(x = newX, y = newY, vx = newVx, vy = newVy, entering = false)
         }.filter { it.x > -200 && it.x < width + 200 && it.y > -200 && it.y < height + 200 }
     }
 }
@@ -370,7 +377,7 @@ class HandleTapUseCase {
             }
             val msg = PopMessage(
                 id = System.nanoTime() + 1,
-                text = "CRACK!",
+                text = "CRACK!", word = PopWord.CRACK,
                 x = hitBubble.x,
                 y = hitBubble.y,
                 rotation = 0f,
@@ -438,7 +445,7 @@ class HandleTapUseCase {
             val minions = (0 until 2).map { spawnMinion(hitBubble, config, random) }
             val msg = PopMessage(
                 id = System.nanoTime() + 1,
-                text = "BOSS $newHealth",
+                text = "BOSS $newHealth", word = PopWord.BOSS_HITS, n = newHealth,
                 x = hitBubble.x,
                 y = hitBubble.y - hitBubble.radius,
                 rotation = 0f,
@@ -650,7 +657,7 @@ class HandleTapUseCase {
             bossDown -> {
                 messages.add(PopMessage(
                     id = System.nanoTime() + 5,
-                    text = "BOSS DOWN! +$scoreGain",
+                    text = "BOSS DOWN! +$scoreGain", word = PopWord.BOSS_DOWN, n = scoreGain,
                     x = boss!!.x,
                     y = boss.y,
                     rotation = 0f,
@@ -662,7 +669,7 @@ class HandleTapUseCase {
             poppedSize >= 4 -> {
                 messages.add(PopMessage(
                     id = System.nanoTime() + 5,
-                    text = "CHAIN x$poppedSize! +$scoreGain",
+                    text = "CHAIN x$poppedSize! +$scoreGain", word = PopWord.CHAIN, n = poppedSize, n2 = scoreGain,
                     x = bubbles.first().x,
                     y = bubbles.first().y,
                     rotation = 0f,
@@ -672,9 +679,10 @@ class HandleTapUseCase {
                 ))
             }
             else -> {
+                val praiseIndex = random.nextInt(config.popTexts.size)
                 messages.add(PopMessage(
                     id = System.nanoTime() + 5,
-                    text = config.popTexts.random(random),
+                    text = config.popTexts[praiseIndex], word = PopWord.PRAISE, n = praiseIndex,
                     x = bubbles.first().x,
                     y = bubbles.first().y,
                     rotation = (random.nextFloat() - 0.5f) * 0.5f,

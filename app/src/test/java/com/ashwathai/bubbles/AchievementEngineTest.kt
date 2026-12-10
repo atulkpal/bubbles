@@ -117,8 +117,8 @@ class AchievementEngineTest {
     // ── Progress family ──
 
     @Test
-    fun `no achievement depends on removed features (prestige, daily score, level 50)`() {
-        val economy = EconomyState(prestigeLevel = 9, dailyBest = 99_999)
+    fun `no achievement depends on removed features (prestige, level 50)`() {
+        val economy = EconomyState(prestigeLevel = 9)
         assertEquals(emptySet<String>(), AchievementEngine.evaluate(economy, highestLevel = 1))
     }
 

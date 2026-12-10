@@ -54,7 +54,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-private enum class GameMode { ADVENTURE, ZEN, DAILY }
+private enum class GameMode { ADVENTURE, ZEN }
 
 
 
@@ -214,7 +214,7 @@ class GameViewModel(
         val b = breatheBubble ?: return
         breatheBubble = null
         bubbles.add(b)
-        handleTap(b.x, b.y, System.currentTimeMillis())
+        handleTap(b.x, b.y, gameClockMs)
         breathsDone++
         if (breathsDone >= breathsTarget) stopBreathe(completed = true) else beginBreath()
     }
@@ -230,14 +230,6 @@ class GameViewModel(
 
     /** True while the calm Float mode is running (no timer, no score text, no ads). */
     val isFloat: Boolean get() = mode == GameMode.ZEN
-    private val dailyLevelConfig = LevelConfig(
-        level = 0,
-        maxBubbles = 14,
-        spawnInterval = 1.0f,
-        baseSpeed = 420f,
-        powerUpChance = 0.08f,
-        timeLimit = EconomyConfig.DAILY_TIME_LIMIT
-    )
 
     var gameState by mutableStateOf<GameState>(GameState.Ready)
         private set
@@ -261,9 +253,6 @@ class GameViewModel(
     var hitStopRemaining by mutableStateOf(0f)
         private set
 
-    /** Tutorial card currently shown (first-ever burst of a special type). Null = none. */
-    var tutorialCard by mutableStateOf<BubbleType?>(null)
-        private set
     /** Types whose first-appearance label has already been shown this session. */
     private val labelShownThisSession = mutableSetOf<BubbleType>()
 
@@ -298,6 +287,12 @@ class GameViewModel(
     var highestLevel by mutableStateOf(1)
         private set
 
+    /**
+     * Game time in ms (B15): advances only while the game really runs, so power-ups and
+     * combos don't run out during pause, a tutorial card or hit-stop. Never reset.
+     */
+    private val gameClock = com.ashwathai.bubbles.domain.model.GameClock()
+    private val gameClockMs: Long get() = gameClock.nowMs
     private var slowMoEndTime: Long = 0
     private var freezeEndTime: Long = 0
     private var multiPopEndTime: Long = 0
@@ -476,10 +471,10 @@ class GameViewModel(
                 if (BreathCycle.canPop(breatheCycleT)) popBreathBubble()
                 return // not yet: the breath isn't finished
             }
-            handleTap(x, y, System.currentTimeMillis()) // leftover bubbles still pop; no blowing
+            handleTap(x, y, gameClockMs) // leftover bubbles still pop; no blowing
             return
         }
-        val popped = handleTap(x, y, System.currentTimeMillis())
+        val popped = handleTap(x, y, gameClockMs)
         if (popped == 0 && isFloat && blowing == null) {
             blowHeldSec = 0f
             blowFingerX = x
@@ -578,22 +573,11 @@ class GameViewModel(
         }
     }
 
-    fun startDaily() {
-        mode = GameMode.DAILY
-        beginSession(
-            levelConfig = dailyLevelConfig,
-            level = 0,
-            highScore = economy.dailyBest,
-            isDaily = true
-        )
-    }
-
     private fun beginSession(
         levelConfig: LevelConfig,
         level: Int,
         highScore: Int,
-        isZen: Boolean = false,
-        isDaily: Boolean = false
+        isZen: Boolean = false
     ) {
         currentLevelConfig = levelConfig
         bubblesPoppedThisLevel = 0
@@ -621,8 +605,7 @@ class GameViewModel(
             highScore = highScore,
             currentLevel = level,
             bubblesPoppedThisLevel = 0,
-            isZen = isZen,
-            isDaily = isDaily
+            isZen = isZen
         )
         musicManager.play(AudioConfig.trackForMode(isZen))
         soundManager.playClick()
@@ -633,7 +616,7 @@ class GameViewModel(
         releaseBlownBubble()
         when (val state = gameState) {
             is GameState.Playing -> {
-                gameState = GameState.Paused(state.score, state.highScore, state.currentLevel, state.isZen, state.isDaily)
+                gameState = GameState.Paused(state.score, state.highScore, state.currentLevel, state.isZen)
                 gameLoopJob?.cancel()
                 if (!silent) soundManager.playClick()
                 musicManager.pause()
@@ -645,7 +628,7 @@ class GameViewModel(
     fun resumeGame(silent: Boolean = false) {
         when (val state = gameState) {
             is GameState.Paused -> {
-                gameState = GameState.Playing(state.score, state.highScore, state.currentLevel, bubblesPoppedThisLevel, state.isZen, state.isDaily)
+                gameState = GameState.Playing(state.score, state.highScore, state.currentLevel, bubblesPoppedThisLevel, state.isZen)
                 if (!silent) soundManager.playClick()
                 musicManager.resume()
                 startGameLoop()
@@ -670,8 +653,6 @@ class GameViewModel(
     }
 
     private fun updateGame(dt: Float) {
-        // Tutorial card pauses the whole game (timer + bubbles) until dismissed
-        if (tutorialCard != null) return
 
         shakeTrauma = max(0f, shakeTrauma - 2.2f * dt)
 
@@ -680,23 +661,20 @@ class GameViewModel(
             return
         }
 
-        val isFrozen = freezeEndTime > System.currentTimeMillis()
-        val slowMoFactor = if (slowMoEndTime > System.currentTimeMillis()) 0.25f else 1f
+        gameClock.advance(dt)
+        val isFrozen = freezeEndTime > gameClockMs
+        val slowMoFactor = if (slowMoEndTime > gameClockMs) 0.25f else 1f
 
         if (mode != GameMode.ZEN) {
             levelTimeRemaining -= dt
             if (levelTimeRemaining <= 0f) {
                 levelTimeRemaining = 0f
-                if (mode == GameMode.DAILY) {
-                    gameOver(isTimeUp = true, daily = true)
-                } else {
-                    gameOver(isTimeUp = true)
-                }
+                gameOver(isTimeUp = true)
                 return
             }
         }
 
-        if (combo > 0 && System.currentTimeMillis() > comboExpiresAt) {
+        if (combo > 0 && gameClockMs > comboExpiresAt) {
             combo = 0
         }
 
@@ -792,7 +770,6 @@ class GameViewModel(
         }
 
         bubblesPoppedThisLevel += result.bubblesPopped
-        maybeShowTutorialCard(result.newBubbles, result.newMessages)
         return result.bubblesPopped
     }
 
@@ -811,6 +788,8 @@ class GameViewModel(
                 PopMessage(
                     id = System.nanoTime() + 21,
                     text = "NEW — ${type.name.replace('_', ' ')}",
+                    word = com.ashwathai.bubbles.domain.model.PopWord.NEW_TYPE,
+                    n = type.ordinal,
                     x = bubble.x.coerceIn(60f, (width - 60f).coerceAtLeast(60f)),
                     y = (bubble.y - bubble.radius - 20f).coerceAtLeast(80f),
                     rotation = 0f,
@@ -820,47 +799,6 @@ class GameViewModel(
                 )
             )
         }
-    }
-
-    /**
-     * First time a special type is ever burst, show a pausing tutorial card.
-     * Triggered from the pop messages produced by HandleTapUseCase.
-     */
-    private fun maybeShowTutorialCard(remainingBubbles: List<Bubble>, newMessages: List<PopMessage>) {
-        if (tutorialCard != null) return
-        val burstTypes = newMessages.mapNotNull { msg ->
-            when {
-                msg.text.startsWith("TICK!") -> BubbleType.TICKING_BOMB
-                msg.text.startsWith("MAGNET") -> BubbleType.MAGNET
-                msg.text.startsWith("CHAOS") -> BubbleType.CHAOS
-                msg.text.startsWith("PHANTOM") -> BubbleType.GHOST
-                else -> null
-            }
-        }
-        for (type in burstTypes) {
-            if (type.name in economy.seenBubbleTypes) continue
-            tutorialCard = type
-            hitStopRemaining = 0f // paused via tutorialCard check, not hit-stop
-            viewModelScope.launch { economyRepository.markBubbleTypeSeen(type.name) }
-            break
-        }
-    }
-
-    /** Dismiss the tutorial card (tap or auto-timeout). */
-    fun dismissTutorialCard() {
-        tutorialCard = null
-    }
-
-    /** One-line mechanic description for a special bubble type. */
-    fun tutorialTextFor(type: BubbleType): String = when (type) {
-        BubbleType.BOMB -> "Blasts every bubble nearby — chain it for big points!"
-        BubbleType.FROZEN -> "Takes two taps — first crack, then pop."
-        BubbleType.RAINBOW -> "Chains with ANY color it touches."
-        BubbleType.MAGNET -> "Pulls nearby bubbles toward it. Doesn't chain."
-        BubbleType.TICKING_BOMB -> "Explodes on its own in 1.5s — pop it first!"
-        BubbleType.CHAOS -> "Flings every bubble around it in random directions."
-        BubbleType.GHOST -> "Phases through chains — and splits into 3 when popped."
-        else -> "The classic bubble. Pop it!"
     }
 
     private fun applyCombo(result: com.ashwathai.bubbles.domain.usecase.TapResult, tapTimeMs: Long) {
@@ -912,6 +850,8 @@ class GameViewModel(
                 PopMessage(
                     id = System.nanoTime() + 7,
                     text = "COMBO x$combo!",
+                    word = com.ashwathai.bubbles.domain.model.PopWord.COMBO,
+                    n = combo,
                     x = lastTapX,
                     y = (lastTapY - WorldScale.dpToWorld(40f)).coerceAtLeast(0f),
                     rotation = 0f,
@@ -937,7 +877,7 @@ class GameViewModel(
     }
 
     private fun activatePowerUp(type: PowerUpType) {
-        val now = System.currentTimeMillis()
+        val now = gameClockMs
         when (type) {
             PowerUpType.SLOW_MO -> {
                 slowMoEndTime = now + economy.slowMoDurationMs
@@ -959,7 +899,7 @@ class GameViewModel(
     }
 
     private fun checkPowerUpExpiration() {
-        val now = System.currentTimeMillis()
+        val now = gameClockMs
         val expired = activePowerUps.filter {
             (it == PowerUpType.SLOW_MO && slowMoEndTime <= now) ||
             (it == PowerUpType.FREEZE && freezeEndTime <= now) ||
@@ -1084,11 +1024,10 @@ class GameViewModel(
         gameOver(zen = true)
     }
 
-    private fun gameOver(isTimeUp: Boolean = false, won: Boolean = false, zen: Boolean = false, daily: Boolean = false) {
+    private fun gameOver(isTimeUp: Boolean = false, won: Boolean = false, zen: Boolean = false) {
         val score = (gameState as? GameState.Playing)?.score ?: 0
         val isNewHighScore: Boolean
         val highScore: Int
-        var dailyReward = 0
 
         when {
             zen -> {
@@ -1096,17 +1035,6 @@ class GameViewModel(
                 highScore = max(score, scoreRepository.zenBest.value)
                 if (isNewHighScore) {
                     viewModelScope.launch { scoreRepository.setZenBest(score) }
-                }
-            }
-            daily -> {
-                isNewHighScore = score > economy.dailyBest
-                highScore = max(score, economy.dailyBest)
-                // Paid once per day; an ad-retry can only improve the best score.
-                dailyReward = if (isDailyCompleted()) 0 else EconomyConfig.DAILY_REWARD + score
-                val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                viewModelScope.launch {
-                    economyRepository.completeDailyChallenge(score, date)
-                    economyRepository.addCoins(dailyReward)
                 }
             }
             else -> {
@@ -1133,7 +1061,7 @@ class GameViewModel(
         }
 
         val gameOverState = GameState.GameOver(
-            score, highScore, isNewHighScore, isTimeUp, won, zen, daily, dailyReward,
+            score, highScore, isNewHighScore, isTimeUp, won, zen,
             currentLevel = (gameState as? GameState.Playing)?.currentLevel ?: 1
         )
         lastGameOverState = gameOverState
@@ -1154,7 +1082,6 @@ class GameViewModel(
         }
         when (mode) {
             GameMode.ZEN -> startZen()
-            GameMode.DAILY -> startDaily()
             else -> startGame(level.coerceAtLeast(1))
         }
     }
@@ -1211,18 +1138,6 @@ class GameViewModel(
     /** Number of Challenge levels (relaunch: 20). */
     val challengeLevels: Int get() = config.levels.size
 
-    /** Prestige is earned by clearing the last level of the Adventure track. */
-    val canPrestige: Boolean
-        get() = highestLevel > EconomyConfig.PRESTIGE_UNLOCK_LEVEL
-
-    fun prestige() {
-        if (!canPrestige) return
-        viewModelScope.launch {
-            economyRepository.prestige()
-            soundManager.playLevelUp()
-        }
-    }
-
     fun toggleSound() {
         viewModelScope.launch { settingsRepository.setSoundEnabled(!soundEnabled) }
     }
@@ -1262,50 +1177,7 @@ class GameViewModel(
 
     // ── Ad Reward Methods ──
 
-    /**
-     * Continue after Game Over — resume from the last score/level with a full timer.
-     * Called when the user watches the "Continue" rewarded ad.
-     */
-    fun continueGame() {
-        val last = lastGameOverState ?: return
-        if (last.won || last.zen || last.daily) return // can't continue won/zen/daily games
-
-        val savedScore = last.finalScore
-        val savedHighScore = last.highScore
-        val savedLevel = last.currentLevel.coerceAtLeast(1)
-
-        // Restore the level config for the level we were on
-        val lvlIndex = (savedLevel - 1).coerceIn(0, config.levels.size - 1)
-        currentLevelConfig = config.levels[lvlIndex]
-        levelTimeLimit = currentLevelConfig.timeLimit
-        levelTimeRemaining = currentLevelConfig.timeLimit // full timer
-        bubblesPoppedThisLevel = 0
-        bubblesSpawnedThisLevel = 0
-        combo = 0
-        comboExpiresAt = 0
-        activePowerUps.clear()
-        slowMoEndTime = 0
-        freezeEndTime = 0
-        multiPopActive = false
-        multiPopEndTime = 0
-        bubbles.clear()
-        messages.clear()
-        particles.clear()
-        shakeTrauma = 0f
-        hitStopRemaining = 0f
-        lastGameOverState = null
-        levelUnlockedThisRun = false
-
-        gameState = GameState.Playing(
-            score = savedScore,
-            highScore = savedHighScore,
-            currentLevel = savedLevel,
-            bubblesPoppedThisLevel = 0
-        )
-        startGameLoop()
-    }
-
-    /** Add bonus coins from a rewarded ad (coin_bonus, double_daily, etc.). */
+    /** Add bonus coins from a rewarded ad (coin_bonus). */
     fun addBonusCoins(amount: Int) {
         if (bonusClaimed) return
         bonusClaimed = true
@@ -1338,7 +1210,7 @@ class GameViewModel(
 
     private fun continueGameWithTimeBonus(timeBonus: Float) {
         val last = lastGameOverState ?: return
-        if (last.won || last.zen || last.daily) return
+        if (last.won || last.zen) return
 
         val savedScore = last.finalScore
         val savedHighScore = last.highScore
@@ -1400,12 +1272,6 @@ class GameViewModel(
                 economyRepository.setSkin(original)
             }
         }
-    }
-
-    /** Check if the daily challenge was already completed today. */
-    fun isDailyCompleted(): Boolean {
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
-        return today == economy.dailyDate
     }
 
     override fun onCleared() {

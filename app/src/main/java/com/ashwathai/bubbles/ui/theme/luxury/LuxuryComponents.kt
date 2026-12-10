@@ -5,6 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,7 +120,8 @@ fun LuxuryToggle(
         modifier = modifier
             .fillMaxWidth()
             // Whole row is the touch target (>= 48dp) — the switch itself is only 52x30dp.
-            .clickable { onToggle() }
+            // Switch semantics so TalkBack reads "on"/"off" (v1.4 TalkBack pass).
+            .toggleable(value = checked, role = androidx.compose.ui.semantics.Role.Switch) { onToggle() }
             .padding(vertical = LuxurySpacing.SM),
         verticalAlignment = Alignment.CenterVertically
     ) {

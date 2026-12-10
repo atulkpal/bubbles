@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Hushpop 1.4.0 (versionCode 7) — 2026-12-10
+- **Ad privacy choice:** players in the EEA, UK and Switzerland are asked once whether ads may be personalised (two equal buttons); everyone can change it any time in Settings > Privacy. The answer goes to LevelPlay/Unity Ads (`setConsent`, `do_not_sell`) before ads load.
+- **Hindi:** every in-app text is a string resource, with a full Hindi translation (`tools/strings/make_strings.py`).
+- **Cleanup:** Daily Challenge, prestige, skins/themes/upgrade code and the old gold result screens removed; Pause / Level Complete / Time's up redrawn in the Soap style.
+- **Fixes:** timers run on game time, so pausing or a slow frame never eats seconds (B15); saves wait for the first load, so coins and scores can't be overwritten at start-up (B5); boss and big bubbles enter from a random edge point instead of a corner (B27); the session counter counts once per launch.
+- **Accessibility:** settings toggles are real switches for TalkBack; icon buttons have spoken names.
+
 ### Hushpop relaunch (v1.3, versionCode 4) — 2026-11-24
 - **New identity:** "Hushpop: Bubble Pop & Relax"; real-looking soap bubbles (thin-film rainbow, rim, window highlight, lamp reflection, wobble) in a night room; new icon generated from code; no gold, no serif.
 - **Float is home:** the app opens straight into calm endless bubbles that rise and drift away. No timer, no fail, no score words; a "pops today" pill, a jar button and a menu button.

@@ -31,50 +31,29 @@ class ScoreRepositoryImpl(private val dataStore: DataStore<Preferences>) : Score
     private val _highestLevel = MutableStateFlow(1)
     override val highestLevel: kotlinx.coroutines.flow.StateFlow<Int> = _highestLevel.asStateFlow()
 
+    /** Completes after the first read from disk (B5); every write waits for it. */
+    private val loaded = kotlinx.coroutines.CompletableDeferred<Unit>()
+
     init {
-        loadHighScore()
-        loadZenBest()
-        loadGamesPlayed()
-        loadHighestLevel()
-    }
-
-    private fun loadHighestLevel() {
         CoroutineScope(Dispatchers.IO).launch {
-            val prefs = dataStore.data.firstOrNull()
-            if (prefs != null) {
-                _highestLevel.value = (prefs[HIGHEST_LEVEL_KEY] ?: 1).coerceAtLeast(1)
-            }
-        }
-    }
-
-    private fun loadHighScore() {
-        CoroutineScope(Dispatchers.IO).launch {
-            val prefs = dataStore.data.firstOrNull()
-            if (prefs != null) {
-                _highScore.value = prefs[HIGH_SCORE_KEY] ?: 0
-            }
-        }
-    }
-
-    private fun loadZenBest() {
-        CoroutineScope(Dispatchers.IO).launch {
-            val prefs = dataStore.data.firstOrNull()
-            if (prefs != null) {
-                _zenBest.value = prefs[ZEN_BEST_KEY] ?: 0
-            }
-        }
-    }
-
-    private fun loadGamesPlayed() {
-        CoroutineScope(Dispatchers.IO).launch {
-            val prefs = dataStore.data.firstOrNull()
-            if (prefs != null) {
-                _gamesPlayed.value = prefs[GAMES_PLAYED_KEY] ?: 0
+            try {
+                val prefs = dataStore.data.firstOrNull()
+                if (prefs != null) {
+                    _highScore.value = prefs[HIGH_SCORE_KEY] ?: 0
+                    _zenBest.value = prefs[ZEN_BEST_KEY] ?: 0
+                    _gamesPlayed.value = prefs[GAMES_PLAYED_KEY] ?: 0
+                    _highestLevel.value = (prefs[HIGHEST_LEVEL_KEY] ?: 1).coerceAtLeast(1)
+                }
+            } catch (e: Exception) {
+                // unreadable: keep defaults
+            } finally {
+                loaded.complete(Unit)
             }
         }
     }
 
     override suspend fun setHighScore(score: Int) {
+        loaded.await()
         dataStore.edit { preferences ->
             preferences[HIGH_SCORE_KEY] = score
         }
@@ -82,6 +61,7 @@ class ScoreRepositoryImpl(private val dataStore: DataStore<Preferences>) : Score
     }
 
     override suspend fun setZenBest(score: Int) {
+        loaded.await()
         dataStore.edit { preferences ->
             preferences[ZEN_BEST_KEY] = score
         }
@@ -89,6 +69,7 @@ class ScoreRepositoryImpl(private val dataStore: DataStore<Preferences>) : Score
     }
 
     override suspend fun setHighestLevel(level: Int) {
+        loaded.await()
         val clamped = level.coerceAtLeast(1)
         dataStore.edit { preferences ->
             preferences[HIGHEST_LEVEL_KEY] = clamped
@@ -97,6 +78,7 @@ class ScoreRepositoryImpl(private val dataStore: DataStore<Preferences>) : Score
     }
 
     override suspend fun incrementGamesPlayed() {
+        loaded.await()
         val newCount = _gamesPlayed.value + 1
         dataStore.edit { preferences ->
             preferences[GAMES_PLAYED_KEY] = newCount

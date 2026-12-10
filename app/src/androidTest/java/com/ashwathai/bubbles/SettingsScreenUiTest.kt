@@ -3,6 +3,8 @@ package com.ashwathai.bubbles
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -14,6 +16,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.ashwathai.bubbles.domain.model.Achievements
 import com.ashwathai.bubbles.domain.model.BubbleThemes
 import com.ashwathai.bubbles.domain.model.EconomyState
@@ -37,8 +41,6 @@ class SettingsScreenUiTest {
         onToggleSound: () -> Unit = {},
         onToggleMusic: () -> Unit = {},
         onMusicVolumeChange: (Float) -> Unit = {},
-        onSelectTheme: (String) -> Unit = {},
-        onUpgrade: (String) -> Unit = {},
         onClose: () -> Unit = {},
         onRemoveAds: (() -> Unit)? = null
     ) {
@@ -57,10 +59,6 @@ class SettingsScreenUiTest {
                     onMusicVolumeChange = onMusicVolumeChange,
                     onToggleHaptics = {},
                     onToggleReducedMotion = {},
-                    onUpgrade = onUpgrade,
-                    onSelectSkin = {},
-                    onSelectTheme = onSelectTheme,
-                    onPrestige = null,
                     onClose = onClose,
                     onRemoveAds = onRemoveAds
                 )
@@ -154,6 +152,39 @@ class SettingsScreenUiTest {
         composeRule.onNodeWithTag("sfx_volume_slider").assertIsDisplayed()
         composeRule.onNodeWithTag("music_volume_slider").assertIsDisplayed()
         composeRule.onNodeWithText("35%").assertIsDisplayed()
+    }
+
+    @Test
+    fun personalisedAdsToggleFlipsAtOnceAndReportsTheChange() {
+        var on by androidx.compose.runtime.mutableStateOf(false)
+        var calls = 0
+        composeRule.setContent {
+            BubblesTheme {
+                SettingsScreen(
+                    theme = BubbleThemes.fromName(EconomyState().theme),
+                    economy = EconomyState(),
+                    soundEnabled = true, hapticsEnabled = true, reducedMotion = true, adsRemoved = false,
+                    onToggleSound = {}, onToggleHaptics = {}, onToggleReducedMotion = {}, onClose = {},
+                    personalisedAds = on,
+                    onTogglePersonalisedAds = { calls++; on = !on }
+                )
+            }
+        }
+        scrollTo("Personalised ads")
+        val row = composeRule.onNode(androidx.compose.ui.test.isToggleable() and hasText("Personalised ads"))
+        row.assertIsDisplayed().assertIsOff()
+        row.performClick()
+        assert(calls == 1)
+        row.assertIsOn() // shows the new state at once (playbook rule 2)
+        row.performClick()
+        assert(calls == 2)
+        row.assertIsOff()
+    }
+
+    @Test
+    fun privacySectionHiddenWithoutConsentHandler() {
+        setContent()
+        composeRule.onAllNodesWithText("Personalised ads").assertCountEquals(0)
     }
 
     @Test

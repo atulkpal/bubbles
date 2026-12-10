@@ -1,21 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from one table (en + hi); edit both languages together. -->
 <resources>
     <string name="app_name">Hushpop</string>
-    <string name="game_over">Game Over</string>
-    <string name="new_high_score">New High Score!</string>
     <string name="paused">Paused</string>
-    <string name="level_complete">Level Complete</string>
-    <string name="play_again">Play Again</string>
-    <string name="main_menu">Main Menu</string>
+    <string name="pause_take_a_breath">Take a breath.</string>
     <string name="resume">Resume</string>
-    <string name="restart">Restart</string>
-    <string name="next_level">Next Level</string>
-    <string name="score">Score</string>
-    <string name="best_score">Best Score</string>
-    <string name="level">Level</string>
-    <string name="settings">Settings</string>
+    <string name="restart_level">Restart level</string>
+    <string name="home">Home</string>
+    <string name="level_n">Level %1$d</string>
+    <string name="level_clear">Clear!</string>
+    <string name="cd_star_earned">Star earned</string>
+    <string name="cd_star_not_earned">Star not earned</string>
+    <string name="best_n">Best %1$d</string>
+    <string name="plus_coins">+%1$d coins</string>
+    <string name="level_unlocked">Level %1$d unlocked</string>
+    <string name="next_level_n">Next: level %1$d</string>
+    <string name="coins_watch_video">+%1$d coins · watch a short video</string>
+    <string name="all_levels_cleared">All levels cleared</string>
+    <string name="all_levels_cleared_sub">You cleared all %1$d levels. Lovely.</string>
+    <string name="times_up">Time\'s up</string>
+    <string name="times_up_hint">Every pop adds a little time.</string>
+    <string name="new_best">New best!</string>
+    <string name="coins_n">Coins %1$d</string>
+    <string name="try_again">Try again</string>
+    <string name="continue_watch_video">Continue · watch a short video</string>
+    <string name="continue_coins">Continue · %1$d coins</string>
+    <string name="consent_title">Ads help keep Hushpop free</string>
+    <string name="consent_body">Can our ad partners use your device\'s ad ID to show ads that fit you? You\'ll see ads either way. You can change this any time in Settings.</string>
+    <string name="consent_allow">Allow</string>
+    <string name="consent_deny">Don\'t allow</string>
+    <string name="settings_title">Settings</string>
+    <string name="close_settings">Close settings</string>
+    <string name="coins_pill">%1$d coins</string>
+    <string name="audio_haptics">Audio and haptics</string>
     <string name="sound">Sound</string>
-    <string name="haptics">Haptic Feedback</string>
-    <string name="reduced_motion">Reduced Motion</string>
-    <string name="particle_count">Particle Count</string>
-    <string name="left_handed">Left-handed Mode</string>
+    <string name="music">Music</string>
+    <string name="effects_volume">Effects volume</string>
+    <string name="music_volume">Music volume</string>
+    <string name="haptics">Haptics</string>
+    <string name="reduced_motion">Reduced motion</string>
+    <string name="premium">Premium</string>
+    <string name="supporter_pack">Supporter Pack</string>
+    <string name="supporter_pack_body">Removes every ad for good, unlocks the Moonlit Pearl soap, and bonus videos pay out instantly. Thank you for supporting a one-person studio.</string>
+    <string name="become_supporter">Become a supporter</string>
+    <string name="supporter_thanks">Supporter · no ads · thank you</string>
+    <string name="privacy">Privacy</string>
+    <string name="personalised_ads">Personalised ads</string>
+    <string name="personalised_ads_help">When on, our ad partners may use your device\'s ad ID to show ads that fit you. When off, you still see ads, just not personalised ones.</string>
+    <string name="achievements">Achievements</string>
+    <string name="achievements_count">%1$d of %2$d unlocked</string>
+    <string name="stats">Stats</string>
+    <string name="stat_lifetime_pops">Lifetime pops</string>
+    <string name="stat_best_combo">Best combo</string>
+    <string name="stat_games_played">Games played</string>
+    <string name="stat_days">Days with Hushpop</string>
+    <string name="stat_soaps">Soaps collected</string>
+    <string name="about">About</string>
+    <string name="about_tagline">A calm bubble toy. Pop, breathe, repeat.</string>
+    <string name="copyright">© 2026 Ashwath AI. All rights reserved.</string>
+    <string name="link_delete_data">Delete data</string>
+    <string name="cd_unlocked">Unlocked</string>
+    <string name="cd_locked">Locked</string>
+    <string name="keep_playing_reveal">Keep playing to reveal</string>
+    <string name="achievement_unlocked">Achievement unlocked</string>
+    <string name="ach_pops_100">First Hundred</string>
+    <string name="ach_pops_100_d">Pop 100 bubbles</string>
+    <string name="ach_pops_1000">Pop Enthusiast</string>
+    <string name="ach_pops_1000_d">Pop 1,000 bubbles</string>
+    <string name="ach_pops_10000">Bubble Legend</string>
+    <string name="ach_pops_10000_d">Pop 10,000 bubbles</string>
+    <string name="ach_combo_10">Chain Starter</string>
+    <string name="ach_combo_10_d">Reach a 10x combo</string>
+    <string name="ach_combo_25">Combo Artist</string>
+    <string name="ach_combo_25_d">Reach a 25x combo</string>
+    <string name="ach_combo_50">Combo Master</string>
+    <string name="ach_combo_50_d">Reach a 50x combo</string>
+    <string name="ach_level_5">Getting Somewhere</string>
+    <string name="ach_level_5_d">Clear level 5</string>
+    <string name="ach_level_20">Deep Diver</string>
+    <string name="ach_level_20_d">Clear level 20</string>
+    <string name="ach_soap_1">First Soap</string>
+    <string name="ach_soap_1_d">Fill the jar and unlock a new soap</string>
+    <string name="ach_soaps_all">Soap Collector</string>
+    <string name="ach_soaps_all_d">Collect every soap on the shelf</string>
+    <string name="ach_games_10">Regular</string>
+    <string name="ach_games_10_d">Play 10 games</string>
+    <string name="ach_days_7">A Calm Week</string>
+    <string name="ach_days_7_d">Pop on 7 different days</string>
+    <string name="open_soap_shelf">Open soap shelf</string>
+    <string name="open_menu">Open menu</string>
+    <string name="menu">Menu</string>
+    <string name="breathe_for">Breathe for</string>
+    <string name="breathe">Breathe</string>
+    <string name="cancel">Cancel</string>
+    <string name="blow_hint">Hold anywhere to blow your own bubble</string>
+    <string name="breathe_end">End</string>
+    <string name="breath_in">Breathe in…</string>
+    <string name="breath_hold">Hold…</string>
+    <string name="breath_out">Breathe out…</string>
+    <string name="breath_pop">Pop it gently</string>
+    <string name="score">Score</string>
+    <string name="best">Best</string>
+    <string name="level">Level</string>
+    <string name="seconds_short">%1$ds</string>
+    <string name="bubbles_left">Bubbles left: %1$d</string>
+    <string name="pause">Pause</string>
+    <string name="combo_x">Combo x%1$d</string>
+    <string name="pu_slow">Slow</string>
+    <string name="pu_freeze">Freeze</string>
+    <string name="pu_multi">Multi</string>
+    <string name="pu_prism">Prism</string>
+    <string name="pop_crack">Crack!</string>
+    <string name="pop_boss">Boss %1$d</string>
+    <string name="pop_boss_down">Boss down! +%1$d</string>
+    <string name="pop_chain">Chain x%1$d! +%2$d</string>
+    <string name="pop_combo">Combo x%1$d!</string>
+    <string name="pop_new_type">New: %1$s</string>
+    <string name="type_bomb">Bomb</string>
+    <string name="type_frozen">Frozen</string>
+    <string name="type_rainbow">Rainbow</string>
+    <string name="type_boss">Boss</string>
+    <string name="ad_limit_today">That\'s all the bonus videos for today. Come back tomorrow!</string>
+    <string name="ad_try_again_in">Try again in %1$d seconds.</string>
+    <string name="ad_unavailable">No video available right now. Please try again in a moment.</string>
+    <string name="menu_tagline">pop · breathe · repeat</string>
+    <string name="mode_float">Float</string>
+    <string name="challenge_all_cleared">Challenge · all %1$d cleared</string>
+    <string name="challenge_level">Challenge · level %1$d</string>
+    <string name="hide_levels">Hide levels</string>
+    <string name="choose_level">Choose a level</string>
+    <string name="play_level">Play level %1$d</string>
+    <string name="menu_footer">Float is endless and calm. Challenge has 20 timed levels when you want a goal.</string>
+    <string name="soap_shelf">Soap Shelf</string>
+    <string name="close_soap_shelf">Close soap shelf</string>
+    <string name="shelf_all_collected">Every soap collected. Thank you for popping!</string>
+    <string name="shelf_drops">%1$d / %2$d drops</string>
+    <string name="shelf_each_pop">Each pop adds a drop. Fill the jar to unlock %1$s.</string>
+    <string name="shelf_drops_bonus">+%1$d drops</string>
+    <string name="shelf_drops_bonus_video">+%1$d drops · watch a short video</string>
+    <string name="shelf_add_drops">Add %1$d drops</string>
+    <string name="use_todays_soap">Use today\'s soap</string>
+    <string name="soap_of_the_day">Soap of the day</string>
+    <string name="yours_to_keep">Yours to keep</string>
+    <string name="free_today">Free for everyone today</string>
+    <string name="in_use">In use</string>
+    <string name="use_soap">Use %1$s</string>
+    <string name="soap_locked_cd">%1$s, locked</string>
+    <string name="supporter_soap">Supporter soap · thank you</string>
+    <string name="comes_with_supporter">Comes with the Supporter Pack (Settings)</string>
+    <string name="never_resets">Missed a day? No worries, it never resets.</string>
+    <string name="new_soap">New soap · %1$s</string>
+    <plurals name="videos_left_today">
+        <item quantity="one">%d video left today</item>
+        <item quantity="other">%d videos left today</item>
+    </plurals>
+    <plurals name="pops_today">
+        <item quantity="one">%d pop today</item>
+        <item quantity="other">%d pops today</item>
+    </plurals>
+    <plurals name="minutes_short">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <plurals name="days_with_hushpop">
+        <item quantity="one">%d day with Hushpop</item>
+        <item quantity="other">%d days with Hushpop</item>
+    </plurals>
+    <plurals name="calm_breaths">
+        <item quantity="one">Nice. %d calm breath.</item>
+        <item quantity="other">Nice. %d calm breaths.</item>
+    </plurals>
+    <string-array name="praise">
+        <item>Pop!</item>
+        <item>Splendid!</item>
+        <item>Awesome!</item>
+        <item>Boom!</item>
+        <item>Nice!</item>
+        <item>Bubble!</item>
+        <item>Magic!</item>
+        <item>Splosh!</item>
+        <item>Glorious!</item>
+        <item>Luminous!</item>
+        <item>Serene!</item>
+        <item>Beautiful!</item>
+    </string-array>
 </resources>
