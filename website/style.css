@@ -634,6 +634,16 @@ p {
   color: var(--text-muted);
 }
 
+.footer-copy a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footer-copy a:hover {
+  color: var(--gold-400);
+}
+
 /* ── Legal Pages ── */
 .legal-page {
   max-width: 720px;
