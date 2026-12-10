@@ -1,0 +1,89 @@
+[
+  {
+    "file": "chill-some-soft-n-mellow-fellow.mp3",
+    "title": "Some soft n mellow fellow",
+    "artist": "K4MMERER",
+    "license": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://www.jamendo.com/track/384089",
+    "openverse": "b093b4fc-7b7b-412b-895a-a84270facc95",
+    "seconds": 319,
+    "genres": [
+      "downtempo",
+      "electronic",
+      "funk"
+    ]
+  },
+  {
+    "file": "chill-lazy-beach-breaks.mp3",
+    "title": "Lazy beach breaks",
+    "artist": "K4MMERER",
+    "license": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://www.jamendo.com/track/384091",
+    "openverse": "85b77737-4649-4f6c-a3ae-515e744f006c",
+    "seconds": 327,
+    "genres": [
+      "electronic"
+    ]
+  },
+  {
+    "file": "chill-dream-keeper.mp3",
+    "title": "Dream keeper",
+    "artist": "zero-project",
+    "license": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://www.jamendo.com/track/2193528",
+    "openverse": "82de5e09-66f1-411e-9110-f8cc51687667",
+    "seconds": 304,
+    "genres": [
+      "chillout",
+      "electronic"
+    ]
+  },
+  {
+    "file": "upbeat-groovy-day.mp3",
+    "title": "Groovy Day",
+    "artist": "Alexander Blu",
+    "license": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://www.jamendo.com/track/1476518",
+    "openverse": "01f45f81-b176-40c9-982d-7496bef0b4ca",
+    "seconds": 182,
+    "genres": [
+      "electronic",
+      "electropop",
+      "newage"
+    ]
+  },
+  {
+    "file": "upbeat-make-believe.mp3",
+    "title": "Make Believe",
+    "artist": "Felixjd",
+    "license": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://www.jamendo.com/track/366748",
+    "openverse": "eb0b6f75-73c2-48d3-8c89-52f8d7f9589c",
+    "seconds": 283,
+    "genres": [
+      "dance",
+      "electronic",
+      "funk"
+    ]
+  },
+  {
+    "file": "upbeat-spencer-newton-monotony-original-mix-dee.mp3",
+    "title": "Spencer Newton - Monotony (Original Mix)(Deep House)",
+    "artist": "Spencer Newton",
+    "license": "CC BY 3.0",
+    "licence_url": "https://creativecommons.org/licenses/by/3.0/",
+    "page": "https://www.jamendo.com/track/1674328",
+    "openverse": "8b6de298-13f3-480c-a7e9-081be37b832a",
+    "seconds": 224,
+    "genres": [
+      "deephouse",
+      "electronic",
+      "house"
+    ]
+  }
+]

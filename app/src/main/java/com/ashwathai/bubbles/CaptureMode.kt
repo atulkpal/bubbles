@@ -25,6 +25,9 @@ object CaptureMode {
     /** `--ez breathe true`: start a 1-minute Breathe session right after the SYNC flash. */
     var breathe: Boolean = false
         private set
+    /** `--es music HOUSE`: Float music style for the capture (LOFI, HOUSE, CALM). */
+    var music: String? = null
+        private set
 
     fun readIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG || intent == null) return
@@ -32,6 +35,7 @@ object CaptureMode {
             enabled = true
             soapId = intent.getStringExtra("soap")
             breathe = intent.getBooleanExtra("breathe", false)
+            music = intent.getStringExtra("music")
             log("START", "soap=${soapId ?: "default"}")
         }
     }

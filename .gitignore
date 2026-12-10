@@ -20,3 +20,4 @@ app.zip
 *.keystore
 keystore.properties
 release-key.*
+play-listing-assets/hushpop/music-demo/cc-by/*.mp3

@@ -17,6 +17,8 @@ import com.ashwathai.bubbles.domain.model.SoapShelf
 import com.ashwathai.bubbles.domain.model.Soaps
 import com.ashwathai.bubbles.domain.model.AchievementEngine
 import com.ashwathai.bubbles.domain.model.AudioConfig
+import com.ashwathai.bubbles.domain.model.MusicBeats
+import com.ashwathai.bubbles.domain.model.MusicTrack
 import com.ashwathai.bubbles.domain.model.Achievements
 import com.ashwathai.bubbles.domain.model.Bubble
 import com.ashwathai.bubbles.domain.model.BubbleSkins
@@ -260,6 +262,16 @@ class GameViewModel(
         private set
     var soundEnabled by mutableStateOf(true)
         private set
+    /** Float's music style (prototype default: lo-fi; capture mode can pick another). */
+    var floatMusic by mutableStateOf(
+        com.ashwathai.bubbles.CaptureMode.music?.let { runCatching { MusicTrack.valueOf(it) }.getOrNull() } ?: MusicTrack.LOFI
+    )
+        private set
+    /** 0..1, peaks on each beat of the Float music; the renderer swells bubbles with it. */
+    var beatPulse by mutableStateOf(0f)
+        private set
+    private var lastSpawnBeat = -1L
+
     var musicEnabled by mutableStateOf(true)
         private set
     var sfxVolume by mutableStateOf(AudioConfig.DEFAULT_SFX_VOLUME)
@@ -607,7 +619,7 @@ class GameViewModel(
             bubblesPoppedThisLevel = 0,
             isZen = isZen
         )
-        musicManager.play(AudioConfig.trackForMode(isZen))
+        musicManager.play(if (isZen) floatMusic else MusicTrack.ADVENTURE)
         soundManager.playClick()
         startGameLoop()
     }
@@ -684,9 +696,21 @@ class GameViewModel(
 
         timeSinceLastSpawn += dt
         val isEndlessMode = mode != GameMode.ADVENTURE
+        // Float with a beat: bubbles arrive on the beat and every bubble swells a little on it.
+        val playing = musicManager.track
+        val beats = if (isFloat && musicEnabled && playing != null)
+            MusicBeats.beatsAt(musicManager.positionMs(), playing.bpm) else null
+        beatPulse = MusicBeats.pulse(beats)
+        val spawnDue = if (beats != null) {
+            val beat = kotlin.math.floor(beats).toLong()
+            val every = MusicBeats.beatsPerSpawn(playing!!.bpm)
+            val due = beat != lastSpawnBeat && beat % every == 0L
+            if (due) { lastSpawnBeat = beat; com.ashwathai.bubbles.CaptureMode.log("BEAT", "n=$beat pos=${musicManager.positionMs()}") }
+            due
+        } else timeSinceLastSpawn >= currentLevelConfig.spawnInterval
         if (
             !isBreathing &&
-            timeSinceLastSpawn >= currentLevelConfig.spawnInterval &&
+            spawnDue &&
             canSpawnBubbleUseCase(
                 bubblesOnBoard = bubbles.size,
                 maxBubbles = currentLevelConfig.maxBubbles,

@@ -38,6 +38,19 @@ class MusicManager(private val context: Context) {
     private fun resFor(track: MusicTrack): Int = when (track) {
         MusicTrack.ADVENTURE -> R.raw.music_adventure
         MusicTrack.ZEN -> R.raw.music_zen
+        MusicTrack.LOFI -> R.raw.music_lofi
+        MusicTrack.HOUSE -> R.raw.music_house
+        MusicTrack.CALM -> R.raw.music_calm
+    }
+
+    /** The track that is playing (or would be, if music is off). */
+    val track: MusicTrack? get() = currentTrack
+
+    /** Playback position of the audible track in ms, or -1 when nothing is playing. */
+    fun positionMs(): Int = try {
+        activePlayer()?.takeIf { it.isPlaying }?.currentPosition ?: -1
+    } catch (_: IllegalStateException) {
+        -1
     }
 
     fun setMusicEnabled(enabled: Boolean) {
@@ -123,6 +136,7 @@ class MusicManager(private val context: Context) {
             next.isLooping = true
             next.setVolume(0f, 0f)
             next.start()
+            com.ashwathai.bubbles.CaptureMode.log("MUSIC", "track=$track")
             players[nextIndex] = next
             activeIndex = nextIndex
 

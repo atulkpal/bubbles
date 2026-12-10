@@ -405,6 +405,7 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                     blowing = gameViewModel.blowing,
                     showBlowHint = gameViewModel.showBlowHint,
                     soap = gameViewModel.activeSoap,
+                    beatPulse = if (gameViewModel.reducedMotion) 0f else gameViewModel.beatPulse,
                     jarFill = economy.jarDrops / SoapShelf.JAR_CAPACITY.toFloat(),
                     onShelf = { gameViewModel.openShelf() },
                     breatheBubble = gameViewModel.breatheBubble,
@@ -847,6 +848,7 @@ fun GameScreen(
     blowing: Bubble? = null,
     showBlowHint: Boolean = false,
     soap: Soap = Soaps.CLEAR_NIGHT,
+    beatPulse: Float = 0f,
     jarFill: Float = 0f,
     onShelf: () -> Unit = {},
     breatheBubble: Bubble? = null,
@@ -875,7 +877,12 @@ fun GameScreen(
             // Entities live in world units; scale them onto this screen.
             withTransform({ scale(pxPerWorld, pxPerWorld, pivot = Offset.Zero) }) {
                 particles.forEach { drawParticle(it, reducedMotion) }
-                bubbles.forEach { drawBubble(it, skin, timeSec, wobble = !reducedMotion, soap = soap) }
+                val swell = 1f + 0.07f * beatPulse  // bubbles breathe with the beat
+                bubbles.forEach {
+                    withTransform({ scale(swell, swell, pivot = Offset(it.x, it.y)) }) {
+                        drawBubble(it, skin, timeSec, wobble = !reducedMotion, soap = soap)
+                    }
+                }
                 blowing?.let { drawSoapBubble(it, timeSec, wobble = !reducedMotion, film = soap.film, lamp = soap.lamp) }
                 breatheBubble?.let { drawSoapBubble(it, timeSec, wobble = !reducedMotion, film = soap.film, lamp = soap.lamp) }
             }
