@@ -152,7 +152,7 @@ Welcome, Agent! This document is your single source of truth for understanding t
 - [x] Dead Daily/Prestige/skins code + old result screens removed (`ui/result/ResultScreens.kt`)
 - [x] Bugs B5 (load race), B15 (game-time clock), B27 (edge spawn); TalkBack switches
 - [x] QA on emulator, low-end check, release build `releases/hushpop-v1.4.0-code7.aab` — `docs/qa-1.4/QA-NOTES.md`
-- [ ] Owner: yes to upload 1.4 to Play; then merge to master (deploys the privacy page text)
+- [x] Sent to Play internal + production 2026-12-10 (owner: "Go do it"), edit 08362496717410682281, `scripts/release_1_4.py`; merged to master, privacy/data-deletion pages live
 - QA tip: debug builds only, `adb shell setprop debug.hushpop.country FR` shows the EU consent flow
 
 ### Low Priority / Future
@@ -268,4 +268,4 @@ To maintain continuous alignment and prevent code-spec drift, all agents and dev
 | Compose BOM | Managed | `gradle/libs.versions.toml` |
 | Hilt | 2.52 (classpath only, not used — manual DI via AppModule) | `build.gradle.kts` |
 | Ad SDK | ironSource LevelPlay (banners only) | `gradle/libs.versions.toml` |
-| Version | 1.4.0 (versionCode 7) — approved by owner 2026-12-10 ("do all six"); live on Play: 1.3.2 (code 6) until 1.4 is uploaded · store title "Hushpop: Bubble Pop & Relax" | `app/build.gradle.kts` + `APP_VERSION` in `MainActivity.kt` |
+| Version | 1.4.0 (versionCode 7) — approved by owner 2026-12-10 ("do all six"); 1.4.0 in Google review since 2026-12-10 (1.3.2 live until approved) · store title "Hushpop: Bubble Pop & Relax" | `app/build.gradle.kts` + `APP_VERSION` in `MainActivity.kt` |
