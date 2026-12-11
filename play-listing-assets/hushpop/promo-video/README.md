@@ -17,3 +17,4 @@ Description:
 > Free on Google Play: https://play.google.com/store/apps/details?id=com.ashwathai.bubbles
 
 **Uploaded 11 Dec 2026:** AshwathAI YouTube channel (@ashwathai), **unlisted**: https://youtu.be/wnfy8OJKZZo (16:9 cut). Stays unlisted until the owner says to list it (owner rule, 11 Dec 2026).
+Upright cut uploaded 11 Dec 2026, unlisted: https://youtu.be/vxIFibpl-WI. Promo set as the Play Store video on all 11 listings (11 Dec 2026).
