@@ -256,7 +256,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** App version shown in Settings → About. Keep in sync with app/build.gradle.kts. */
-const val APP_VERSION = "1.4.0"
+const val APP_VERSION = "1.5.0"
 
 /** Short, friendly feedback when an opt-in ad can't be shown (instead of a silent tap). */
 fun showAdUnavailable(context: android.content.Context, reason: String) {
