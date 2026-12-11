@@ -28,6 +28,8 @@ class MusicManager(private val context: Context) {
     private val players = arrayOfNulls<MediaPlayer>(2)
     private var activeIndex = 0
     private var currentTrack: MusicTrack? = null
+    /** The track the active player slot is really playing (lags [currentTrack] while a new one loads). */
+    private var audibleTrack: MusicTrack? = null
     private var pausedForBackground = false
     private var crossfadeJob: Job? = null
 
@@ -37,14 +39,19 @@ class MusicManager(private val context: Context) {
 
     private fun resFor(track: MusicTrack): Int = when (track) {
         MusicTrack.ADVENTURE -> R.raw.music_adventure
-        MusicTrack.ZEN -> R.raw.music_zen
         MusicTrack.LOFI -> R.raw.music_lofi
         MusicTrack.HOUSE -> R.raw.music_house
         MusicTrack.CALM -> R.raw.music_calm
+        MusicTrack.SONG_MELLOW_FELLOW -> R.raw.song_mellow_fellow
+        MusicTrack.SONG_BEACH_BREAKS -> R.raw.song_beach_breaks
+        MusicTrack.SONG_DREAM_KEEPER -> R.raw.song_dream_keeper
+        MusicTrack.SONG_GROOVY_DAY -> R.raw.song_groovy_day
+        MusicTrack.SONG_MAKE_BELIEVE -> R.raw.song_make_believe
+        MusicTrack.SONG_MONOTONY -> R.raw.song_monotony
     }
 
-    /** The track that is playing (or would be, if music is off). */
-    val track: MusicTrack? get() = currentTrack
+    /** The track [positionMs] belongs to; null while switching, so beats are never read off the old track. */
+    val track: MusicTrack? get() = audibleTrack?.takeIf { it == currentTrack }
 
     /** Playback position of the audible track in ms, or -1 when nothing is playing. */
     fun positionMs(): Int = try {
@@ -137,8 +144,10 @@ class MusicManager(private val context: Context) {
             next.setVolume(0f, 0f)
             next.start()
             com.ashwathai.bubbles.CaptureMode.log("MUSIC", "track=$track")
+            if (com.ashwathai.bubbles.BuildConfig.DEBUG) android.util.Log.d("HushpopMusic", "play $track")
             players[nextIndex] = next
             activeIndex = nextIndex
+            audibleTrack = track
 
             val steps = AudioConfig.CROSSFADE_STEPS
             val stepMs = AudioConfig.CROSSFADE_MS / steps
@@ -180,6 +189,7 @@ class MusicManager(private val context: Context) {
     }
 
     private fun releaseAll() {
+        audibleTrack = null
         players.forEachIndexed { i, p ->
             try {
                 p?.stop()

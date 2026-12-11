@@ -11,6 +11,8 @@ interface SettingsRepository {
     val musicEnabled: StateFlow<Boolean>
     val sfxVolume: StateFlow<Float>
     val musicVolume: StateFlow<Float>
+    /** Float's music pick, as a [com.ashwathai.bubbles.domain.model.MusicTrack] name; null = never picked. */
+    val floatMusic: StateFlow<String?>
     suspend fun setSoundEnabled(enabled: Boolean)
     suspend fun setHapticsEnabled(enabled: Boolean)
     suspend fun setReducedMotion(enabled: Boolean)
@@ -18,4 +20,5 @@ interface SettingsRepository {
     suspend fun setMusicEnabled(enabled: Boolean)
     suspend fun setSfxVolume(volume: Float)
     suspend fun setMusicVolume(volume: Float)
+    suspend fun setFloatMusic(trackName: String)
 }

@@ -1,0 +1,97 @@
+{
+  "music_lofi": {
+    "bpm": 80,
+    "bars": 16,
+    "seconds": 48.0,
+    "beatsPerBar": 4
+  },
+  "music_house": {
+    "bpm": 118,
+    "bars": 32,
+    "seconds": 65.08474576271186,
+    "beatsPerBar": 4,
+    "noKickBars": [
+      16,
+      17,
+      18,
+      19
+    ]
+  },
+  "music_calm": {
+    "bpm": 0,
+    "bars": 0,
+    "seconds": 64.0
+  },
+  "song_mellow_fellow": {
+    "bpm": 92.0,
+    "bars": 36,
+    "seconds": 93.913,
+    "beatsPerBar": 4,
+    "firstBeatMs": 0,
+    "source": "https://www.jamendo.com/track/384089",
+    "title": "Some soft n mellow fellow",
+    "artist": "K4MMERER",
+    "license": "CC BY 3.0",
+    "cutFromSec": 79.348
+  },
+  "song_beach_breaks": {
+    "bpm": 93.0,
+    "bars": 36,
+    "seconds": 92.903,
+    "beatsPerBar": 4,
+    "firstBeatMs": 0,
+    "source": "https://www.jamendo.com/track/384091",
+    "title": "Lazy beach breaks",
+    "artist": "K4MMERER",
+    "license": "CC BY 3.0",
+    "cutFromSec": 81.168
+  },
+  "song_dream_keeper": {
+    "bpm": 90.0,
+    "bars": 36,
+    "seconds": 96.0,
+    "beatsPerBar": 4,
+    "firstBeatMs": 0,
+    "source": "https://www.jamendo.com/track/2193528",
+    "title": "Dream keeper",
+    "artist": "zero-project",
+    "license": "CC BY 3.0",
+    "cutFromSec": 77.305
+  },
+  "song_groovy_day": {
+    "bpm": 106.0,
+    "bars": 40,
+    "seconds": 90.566,
+    "beatsPerBar": 4,
+    "firstBeatMs": 0,
+    "source": "https://www.jamendo.com/track/1476518",
+    "title": "Groovy Day",
+    "artist": "Alexander Blu",
+    "license": "CC BY 3.0",
+    "cutFromSec": 46.798
+  },
+  "song_make_believe": {
+    "bpm": 128.0,
+    "bars": 52,
+    "seconds": 97.5,
+    "beatsPerBar": 4,
+    "firstBeatMs": 0,
+    "source": "https://www.jamendo.com/track/366748",
+    "title": "Make Believe",
+    "artist": "Felixjd",
+    "license": "CC BY 3.0",
+    "cutFromSec": 69.81
+  },
+  "song_monotony": {
+    "bpm": 119.99,
+    "bars": 48,
+    "seconds": 96.008,
+    "beatsPerBar": 4,
+    "firstBeatMs": 0,
+    "source": "https://www.jamendo.com/track/1674328",
+    "title": "Spencer Newton - Monotony (Original Mix)(Deep House)",
+    "artist": "Spencer Newton",
+    "license": "CC BY 3.0",
+    "cutFromSec": 55.986
+  }
+}

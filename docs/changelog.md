@@ -6,6 +6,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Hushpop 1.5 (not released; version number waits for the owner) — 2026-12-11
+- **Music instead of rain:** the rain bed (`music_zen`, "like TV static") is gone. Float plays music the player picks in Settings > Float music: Lo-fi (default), House, Calm (made in code, `tools/sound/make_music.py`) or one of six CC BY 3.0 songs from Jamendo (Some soft n mellow fellow, Lazy beach breaks, Dream keeper, Groovy Day, Make Believe, Monotony), cut to ~95 s beat-exact loops by `tools/sound/prep_songs.py`. Owner approved all nine on 11 Dec 2026.
+- **On the beat:** in Float new bubbles arrive on beats (every beat below 100 BPM, every other beat above) and every bubble swells 7% on the beat (not with Reduced motion). The beat clock reads the audible track only, so a track switch never uses the old song's position.
+- **Picker:** tapping a track plays it at once (a preview from the menu; closing Settings brings the menu music back); the pick is remembered. Breathe always plays Calm and returns to the pick when it ends.
+- **Credits:** Settings > About lists each song with its artist (tap opens its Jamendo page) and the CC BY 3.0 licence. English + Hindi.
+- **Size:** +6.5 MB of songs, −1 MB rain bed.
+
 ### Hushpop 1.4.0 (versionCode 7) — 2026-12-10
 - **Ad privacy choice:** players in the EEA, UK and Switzerland are asked once whether ads may be personalised (two equal buttons); everyone can change it any time in Settings > Privacy. The answer goes to LevelPlay/Unity Ads (`setConsent`, `do_not_sell`) before ads load.
 - **Hindi:** every in-app text is a string resource, with a full Hindi translation (`tools/strings/make_strings.py`).

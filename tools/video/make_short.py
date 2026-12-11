@@ -99,7 +99,7 @@ def main():
     ap.add_argument("--music", type=float, default=0.22, help="rain/music bed level 0..1")
     ap.add_argument("--reuse", default="", help="process an existing capture dir (skip recording)")
     ap.add_argument("--skip", type=float, default=0.0, help="extra seconds to skip after the first pop")
-    ap.add_argument("--style", default="", help="Float music style for capture: LOFI, HOUSE or CALM (bed = that track, synced)")
+    ap.add_argument("--style", default="LOFI", help="Float music for capture: LOFI, HOUSE, CALM or a SONG_ name (bed = that track, synced)")
     ap.add_argument("--breathe", action="store_true", help="record a Breathe session (no taps; clip starts at the flash)")
     a = ap.parse_args()
 
@@ -211,14 +211,15 @@ def finish(a, work, video, log):
             idx = np.clip(np.cumsum(ramp).astype(int), 0, len(loop) - 1)
             mix[i0:i1] += loop[idx] * 0.55
     music_ev = [vt(t) for n, t, extra in events if n == "MUSIC"]
-    if a.style and music_ev:
+    track_file = (a.style.lower() if a.style.startswith("SONG_") else f"music_{a.style.lower()}") + ".ogg"
+    if music_ev:
         # the real track, placed where the game started it (so beats line up with the picture)
-        src = decode(f"music_{a.style.lower()}.ogg")
+        src = decode(track_file)
         off = int((start - music_ev[-1]) * SR)  # seconds into the song at the clip's first frame
         reps = (off + total) // len(src) + 2
         bed = np.tile(src, reps)[max(0, off):max(0, off) + total] * a.music
     else:
-        bed = decode("music_zen.ogg")
+        bed = decode(track_file)
         bed = np.tile(bed, total // len(bed) + 1)[:total] * a.music
     mix = mix + bed
     fade = int(0.25 * SR)

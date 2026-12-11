@@ -36,6 +36,16 @@
     <string name="music">संगीत</string>
     <string name="effects_volume">इफ़ेक्ट की आवाज़</string>
     <string name="music_volume">संगीत की आवाज़</string>
+    <string name="float_music">फ़्लोट का संगीत</string>
+    <string name="float_music_help">बुलबुले बीट पर आते हैं। ब्रीद में हमेशा शांत संगीत बजता है।</string>
+    <string name="track_lofi">लो-फ़ाई</string>
+    <string name="track_house">हाउस</string>
+    <string name="track_calm">शांत</string>
+    <string name="cd_track_selected">%1$s, चुना हुआ</string>
+    <string name="music_credits">संगीत का श्रेय</string>
+    <string name="music_credits_ours">लो-फ़ाई, हाउस और शांत Ashwath AI ने बनाए हैं। बाकी गाने CC BY 3.0 लाइसेंस के तहत:</string>
+    <string name="music_credit_line">%2$s का %1$s</string>
+    <string name="license">लाइसेंस</string>
     <string name="haptics">वाइब्रेशन</string>
     <string name="reduced_motion">कम हलचल</string>
     <string name="premium">प्रीमियम</string>

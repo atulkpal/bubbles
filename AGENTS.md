@@ -155,6 +155,13 @@ Welcome, Agent! This document is your single source of truth for understanding t
 - [x] Sent to Play internal + production 2026-12-10 (owner: "Go do it"), edit 08362496717410682281, `scripts/release_1_4.py`; merged to master, privacy/data-deletion pages live
 - QA tip: debug builds only, `adb shell setprop debug.hushpop.country FR` shows the EU consent flow
 
+### Hushpop 1.5 music (2026-12-11, branch `feature/hushpop-1.5-music`, spec `docs/V1.5_SPEC.md`)
+- [x] Music picker in Settings (9 tracks: 3 code-made + 6 CC BY songs, owner-approved 11 Dec), remembered, previews on tap; rain bed removed
+- [x] Bubbles on the beat in Float (`MusicBeats`, audible-track clock); Breathe plays Calm; CC BY credits in About; Hindi
+- [x] Emulator QA + 23/23 UI tests — `docs/qa-1.5/QA-NOTES.md`
+- [ ] Owner: version number (1.5.0 / code 8?) and release; then update store text (rain line, size) in all 11 languages
+- Debug QA: `adb logcat -s HushpopMusic` shows each track switch; capture mode `--es music SONG_MONOTONY` logs BEAT events
+
 ### Low Priority / Future
 - [x] **New Bubble Types:** Magnet, Ticking Bomb, Chaos, Ghost — 4 new special types with unique mechanics.
 - [x] **Procedural Level Generation:** `generateProceduralLevel()` scales levels 21–100 with wind, gravity, boss frequency, escalating difficulty.

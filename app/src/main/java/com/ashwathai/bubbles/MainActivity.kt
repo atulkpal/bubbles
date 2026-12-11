@@ -287,6 +287,7 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
     val shakeTrauma = gameViewModel.shakeTrauma
 
     var showSettings by remember { mutableStateOf(false) }
+    LaunchedEffect(showSettings) { if (!showSettings) gameViewModel.onSettingsClosed() }
     val consent by LevelPlayAdManager.consent.collectAsStateWithLifecycle()
 
     // In-app review (1.3.2): once, at a happy moment, never mid-play.
@@ -608,6 +609,8 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
                 onToggleMusic = { gameViewModel.toggleMusic() },
                 onSfxVolumeChange = { gameViewModel.updateSfxVolume(it) },
                 onMusicVolumeChange = { gameViewModel.updateMusicVolume(it) },
+                floatMusic = gameViewModel.floatMusic,
+                onSelectFloatMusic = { gameViewModel.selectFloatMusic(it) },
                 onToggleHaptics = { gameViewModel.toggleHaptics() },
                 onToggleReducedMotion = { gameViewModel.toggleReducedMotion() },
                 onClose = { showSettings = false },

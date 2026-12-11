@@ -77,4 +77,17 @@ class SettingsRepositoryImplAudioTest {
         repo.setMusicVolume(-1f)
         assertEquals(0f, repo.musicVolume.value)
     }
+
+    @Test
+    fun `float music pick is saved and survives a new repository`() = runBlocking {
+        val repo = newRepo()
+        assertEquals(null, repo.floatMusic.value)
+
+        repo.setFloatMusic("HOUSE")
+        assertEquals("HOUSE", repo.floatMusic.value)
+
+        val again = newRepo()
+        kotlinx.coroutines.withTimeout(2_000) { while (again.floatMusic.value == null) kotlinx.coroutines.delay(10) }
+        assertEquals("HOUSE", again.floatMusic.value)
+    }
 }
