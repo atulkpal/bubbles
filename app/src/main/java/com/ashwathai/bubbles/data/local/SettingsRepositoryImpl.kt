@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ashwathai.bubbles.domain.model.AudioConfig
 import com.ashwathai.bubbles.domain.repository.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +37,10 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
     private val MUSIC_KEY = booleanPreferencesKey("music_enabled")
     private val SFX_VOLUME_KEY = floatPreferencesKey("sfx_volume")
     private val MUSIC_VOLUME_KEY = floatPreferencesKey("music_volume")
+    private val FLOAT_MUSIC_KEY = stringPreferencesKey("float_music")
+
+    private val _floatMusic = MutableStateFlow<String?>(null)
+    override val floatMusic: kotlinx.coroutines.flow.StateFlow<String?> = _floatMusic.asStateFlow()
 
     private val _musicEnabled = MutableStateFlow(true)
     override val musicEnabled: kotlinx.coroutines.flow.StateFlow<Boolean> = _musicEnabled.asStateFlow()
@@ -61,6 +66,7 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
                 _musicEnabled.value = prefs[MUSIC_KEY] ?: true
                 _sfxVolume.value = AudioConfig.coerceVolume(prefs[SFX_VOLUME_KEY] ?: AudioConfig.DEFAULT_SFX_VOLUME)
                 _musicVolume.value = AudioConfig.coerceVolume(prefs[MUSIC_VOLUME_KEY] ?: AudioConfig.DEFAULT_MUSIC_VOLUME)
+                _floatMusic.value = prefs[FLOAT_MUSIC_KEY]
             }
         }
     }
@@ -114,5 +120,12 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
             preferences[MUSIC_VOLUME_KEY] = coerced
         }
         _musicVolume.value = coerced
+    }
+
+    override suspend fun setFloatMusic(trackName: String) {
+        dataStore.edit { preferences ->
+            preferences[FLOAT_MUSIC_KEY] = trackName
+        }
+        _floatMusic.value = trackName
     }
 }

@@ -10,6 +10,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,6 +55,12 @@ import com.ashwathai.bubbles.domain.model.BubbleSkins
 import com.ashwathai.bubbles.domain.model.BubbleThemes
 import com.ashwathai.bubbles.domain.model.EconomyConfig
 import com.ashwathai.bubbles.domain.model.EconomyState
+import com.ashwathai.bubbles.domain.model.MusicCredit
+import com.ashwathai.bubbles.domain.model.MusicTrack
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import com.ashwathai.bubbles.domain.model.ThemePalette
 import com.ashwathai.bubbles.ui.theme.luxury.GlassSurface
 import com.ashwathai.bubbles.ui.theme.luxury.LuxuryButton
@@ -81,6 +89,8 @@ fun SettingsScreen(
     onToggleMusic: () -> Unit = {},
     onSfxVolumeChange: (Float) -> Unit = {},
     onMusicVolumeChange: (Float) -> Unit = {},
+    floatMusic: MusicTrack = MusicTrack.DEFAULT_FLOAT,
+    onSelectFloatMusic: (MusicTrack) -> Unit = {},
     onToggleHaptics: () -> Unit,
     onToggleReducedMotion: () -> Unit,
     onClose: () -> Unit,
@@ -187,6 +197,24 @@ fun SettingsScreen(
                         )
                         LuxuryToggle(stringResource(R.string.haptics), hapticsEnabled, onToggleHaptics)
                         LuxuryToggle(stringResource(R.string.reduced_motion), reducedMotion, onToggleReducedMotion)
+                    }
+                }
+
+                // ── Float music (1.5) ──
+                Spacer(modifier = Modifier.height(LuxurySpacing.MD))
+                LuxurySectionTitle(stringResource(R.string.float_music), LuxuryIcons.Volume)
+                GlassSurface(
+                    shape = RoundedCornerShape(LuxuryRadius.MD),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        FloatMusicPicker(floatMusic, onSelectFloatMusic)
+                        Spacer(modifier = Modifier.height(LuxurySpacing.SM))
+                        Text(
+                            stringResource(R.string.float_music_help),
+                            style = LuxuryTypography.BodySmall,
+                            color = Color.White.copy(alpha = 0.6f)
+                        )
                     }
                 }
 
@@ -348,6 +376,8 @@ fun SettingsScreen(
                             AboutLinkChip(stringResource(R.string.privacy).uppercase(), "https://bubbles.ashwathai.online/privacy.html")
                             AboutLinkChip(stringResource(R.string.link_delete_data).uppercase(), "https://bubbles.ashwathai.online/data-deletion.html")
                         }
+                        Spacer(modifier = Modifier.height(LuxurySpacing.MD))
+                        MusicCredits()
                     }
                 }
             }
@@ -427,5 +457,81 @@ private fun AboutLinkChip(label: String, url: String) {
                 color = LuxuryColors.Gold300
             )
         }
+    }
+}
+
+/** Display name for a Float track: ours are translated, songs keep their own titles. */
+@Composable
+fun trackLabel(track: MusicTrack): String = when (track) {
+    MusicTrack.LOFI -> stringResource(R.string.track_lofi)
+    MusicTrack.HOUSE -> stringResource(R.string.track_house)
+    MusicTrack.CALM -> stringResource(R.string.track_calm)
+    else -> track.credit?.title ?: track.name
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FloatMusicPicker(current: MusicTrack, onSelect: (MusicTrack) -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(LuxurySpacing.SM),
+        verticalArrangement = Arrangement.spacedBy(LuxurySpacing.SM),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        MusicTrack.floatChoices.forEach { track ->
+            val on = track == current
+            val label = trackLabel(track)
+            val cd = if (on) stringResource(R.string.cd_track_selected, label) else label
+            Box(
+                modifier = Modifier
+                    .testTag("music_${track.name}")
+                    .border(
+                        width = if (on) 1.5.dp else 1.dp,
+                        color = if (on) LuxuryColors.Gold400 else Color.White.copy(alpha = 0.18f),
+                        shape = RoundedCornerShape(LuxuryRadius.Pill)
+                    )
+                    .background(
+                        if (on) LuxuryColors.Gold400.copy(alpha = 0.16f) else Color.Transparent,
+                        RoundedCornerShape(LuxuryRadius.Pill)
+                    )
+                    .clickable(role = Role.RadioButton, onClickLabel = label) { onSelect(track) }
+                    .semantics { selected = on; contentDescription = cd }
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    label,
+                    style = LuxuryTypography.LabelLarge,
+                    color = if (on) LuxuryColors.Gold300 else Color.White.copy(alpha = 0.85f)
+                )
+            }
+        }
+    }
+}
+
+/** CC BY attribution: title, artist, licence; each line opens the song's page. */
+@Composable
+private fun MusicCredits() {
+    val context = LocalContext.current
+    Column(modifier = Modifier.fillMaxWidth().testTag("music_credits")) {
+        Text(stringResource(R.string.music_credits), style = LuxuryTypography.LabelLarge, color = Color.White)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.music_credits_ours),
+            style = LuxuryTypography.BodySmall,
+            color = Color.White.copy(alpha = 0.6f)
+        )
+        MusicTrack.floatChoices.mapNotNull { it.credit }.forEach { c ->
+            val line = stringResource(R.string.music_credit_line, c.title, c.artist)
+            Text(
+                line,
+                style = LuxuryTypography.BodySmall,
+                color = LuxuryColors.Gold300,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = line) { openUrl(context, c.url) }
+                    .padding(vertical = 6.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        AboutLinkChip("${stringResource(R.string.license).uppercase()} · ${MusicCredit.LICENSE}", MusicCredit.LICENSE_URL)
     }
 }

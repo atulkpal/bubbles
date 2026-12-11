@@ -155,6 +155,13 @@ Welcome, Agent! This document is your single source of truth for understanding t
 - [x] Sent to Play internal + production 2026-12-10 (owner: "Go do it"), edit 08362496717410682281, `scripts/release_1_4.py`; merged to master, privacy/data-deletion pages live
 - QA tip: debug builds only, `adb shell setprop debug.hushpop.country FR` shows the EU consent flow
 
+### Hushpop 1.5 music (2026-12-11, branch `feature/hushpop-1.5-music`, spec `docs/V1.5_SPEC.md`)
+- [x] Music picker in Settings (9 tracks: 3 code-made + 6 CC BY songs, owner-approved 11 Dec), remembered, previews on tap; rain bed removed
+- [x] Bubbles on the beat in Float (`MusicBeats`, audible-track clock); Breathe plays Calm; CC BY credits in About; Hindi
+- [x] Emulator QA + 23/23 UI tests — `docs/qa-1.5/QA-NOTES.md`
+- [x] 1.5.0 (code 8) approved by owner 11 Dec; release-build QA passed; sent to Play internal + production 11 Dec 2026 (edit 08493490524243649480, `scripts/release_1_5.py`) with store sound line + size 19 MB in all 11 listings
+- Debug QA: `adb logcat -s HushpopMusic` shows each track switch; capture mode `--es music SONG_MONOTONY` logs BEAT events
+
 ### Low Priority / Future
 - [x] **New Bubble Types:** Magnet, Ticking Bomb, Chaos, Ghost — 4 new special types with unique mechanics.
 - [x] **Procedural Level Generation:** `generateProceduralLevel()` scales levels 21–100 with wind, gravity, boss frequency, escalating difficulty.
@@ -268,4 +275,4 @@ To maintain continuous alignment and prevent code-spec drift, all agents and dev
 | Compose BOM | Managed | `gradle/libs.versions.toml` |
 | Hilt | 2.52 (classpath only, not used — manual DI via AppModule) | `build.gradle.kts` |
 | Ad SDK | ironSource LevelPlay (banners only) | `gradle/libs.versions.toml` |
-| Version | 1.4.0 (versionCode 7) — approved by owner 2026-12-10 ("do all six"); 1.4.0 in Google review since 2026-12-10 (1.3.2 live until approved) · store title "Hushpop: Bubble Pop & Relax" | `app/build.gradle.kts` + `APP_VERSION` in `MainActivity.kt` |
+| Version | 1.5.0 (versionCode 8) — approved by owner 2026-12-11; sent to Play 2026-12-11, replacing 1.4.0 (code 7) which was still in review · store title "Hushpop: Bubble Pop & Relax" | `app/build.gradle.kts` + `APP_VERSION` in `MainActivity.kt` |

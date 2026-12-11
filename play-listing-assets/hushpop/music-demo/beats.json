@@ -1,0 +1,25 @@
+{
+  "music_lofi": {
+    "bpm": 80,
+    "bars": 16,
+    "seconds": 48.0,
+    "beatsPerBar": 4
+  },
+  "music_house": {
+    "bpm": 118,
+    "bars": 32,
+    "seconds": 65.08474576271186,
+    "beatsPerBar": 4,
+    "noKickBars": [
+      16,
+      17,
+      18,
+      19
+    ]
+  },
+  "music_calm": {
+    "bpm": 0,
+    "bars": 0,
+    "seconds": 64.0
+  }
+}

@@ -5,6 +5,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,6 +23,7 @@ import androidx.compose.runtime.setValue
 import com.ashwathai.bubbles.domain.model.Achievements
 import com.ashwathai.bubbles.domain.model.BubbleThemes
 import com.ashwathai.bubbles.domain.model.EconomyState
+import com.ashwathai.bubbles.domain.model.MusicTrack
 import com.ashwathai.bubbles.ui.settings.SettingsScreen
 import com.ashwathai.bubbles.ui.theme.BubblesTheme
 import org.junit.Rule
@@ -194,5 +197,42 @@ class SettingsScreenUiTest {
         composeRule.onNodeWithTag("music_volume_slider")
             .performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
         assert(received == 0.5f)
+    }
+
+    @Test
+    fun floatMusicPickShowsSelectedAtOnceAndReportsTheChange() {
+        var pick by androidx.compose.runtime.mutableStateOf(MusicTrack.LOFI)
+        val picked = mutableListOf<MusicTrack>()
+        composeRule.setContent {
+            BubblesTheme {
+                SettingsScreen(
+                    theme = BubbleThemes.fromName(EconomyState().theme),
+                    economy = EconomyState(),
+                    soundEnabled = true, hapticsEnabled = true, reducedMotion = true, adsRemoved = false,
+                    onToggleSound = {}, onToggleHaptics = {}, onToggleReducedMotion = {}, onClose = {},
+                    floatMusic = pick,
+                    onSelectFloatMusic = { picked += it; pick = it }
+                )
+            }
+        }
+        // all nine choices are there
+        MusicTrack.floatChoices.forEach { composeRule.onNodeWithTag("music_${it.name}").performScrollTo().assertIsDisplayed() }
+        composeRule.onNodeWithTag("music_LOFI").assertIsSelected()
+        composeRule.onNodeWithTag("music_HOUSE").performScrollTo().assertIsNotSelected().performClick()
+        composeRule.onNodeWithTag("music_HOUSE").assertIsSelected() // at once (playbook rule 2)
+        composeRule.onNodeWithTag("music_LOFI").assertIsNotSelected()
+        composeRule.onNodeWithTag("music_SONG_GROOVY_DAY").performScrollTo().performClick()
+        composeRule.onNodeWithTag("music_SONG_GROOVY_DAY").assertIsSelected()
+        assert(picked == listOf(MusicTrack.HOUSE, MusicTrack.SONG_GROOVY_DAY))
+    }
+
+    @Test
+    fun aboutCreditsEverySongWithArtistAndLicence() {
+        setContent()
+        composeRule.onNodeWithTag("music_credits").performScrollTo().assertIsDisplayed()
+        MusicTrack.floatChoices.mapNotNull { it.credit }.forEach {
+            composeRule.onNodeWithText("${it.title} by ${it.artist}").performScrollTo().assertIsDisplayed()
+        }
+        composeRule.onNodeWithText("LICENCE · CC BY 3.0").performScrollTo().assertIsDisplayed()
     }
 }

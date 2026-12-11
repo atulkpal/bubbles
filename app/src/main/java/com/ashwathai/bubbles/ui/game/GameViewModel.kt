@@ -17,6 +17,8 @@ import com.ashwathai.bubbles.domain.model.SoapShelf
 import com.ashwathai.bubbles.domain.model.Soaps
 import com.ashwathai.bubbles.domain.model.AchievementEngine
 import com.ashwathai.bubbles.domain.model.AudioConfig
+import com.ashwathai.bubbles.domain.model.MusicBeats
+import com.ashwathai.bubbles.domain.model.MusicTrack
 import com.ashwathai.bubbles.domain.model.Achievements
 import com.ashwathai.bubbles.domain.model.Bubble
 import com.ashwathai.bubbles.domain.model.BubbleSkins
@@ -159,14 +161,16 @@ class GameViewModel(
         breatheSummary = null
         beginBreath()
         soundManager.playBlowRelease()
+        musicManager.play(MusicTrack.CALM)
     }
 
-    /** Ends the session; [completed] shows the kind summary. */
-    fun stopBreathe(completed: Boolean = false) {
+    /** Ends the session; [completed] shows the kind summary. Float's own music comes back unless [restoreMusic] is false. */
+    fun stopBreathe(completed: Boolean = false, restoreMusic: Boolean = true) {
         if (!isBreathing) return
         breathePhase = null
         breatheBubble = null
         if (completed || breathsDone > 0) breatheSummary = breathsDone
+        if (restoreMusic) musicManager.play(floatMusic)
     }
 
     fun dismissBreatheSummary() { breatheSummary = null }
@@ -260,6 +264,41 @@ class GameViewModel(
         private set
     var soundEnabled by mutableStateOf(true)
         private set
+    /** Float's music, picked in Settings (capture mode can force one with `--es music <NAME>`). */
+    var floatMusic by mutableStateOf(MusicTrack.floatFromName(com.ashwathai.bubbles.CaptureMode.music))
+        private set
+
+    private var previewingMusic = false
+
+    /**
+     * Saves the pick and plays it at once so the player hears it: in Float it simply becomes the music;
+     * from the menu (Settings) it is a preview that [onSettingsClosed] undoes. Never during Breathe or a Challenge level.
+     */
+    fun selectFloatMusic(track: MusicTrack) {
+        if (track !in MusicTrack.floatChoices) return
+        floatMusic = track
+        lastSpawnBeat = -1L
+        viewModelScope.launch { settingsRepository.setFloatMusic(track.name) }
+        val s = gameState
+        val inFloat = isFloat && (s is GameState.Playing || s is GameState.Paused)
+        when {
+            isBreathing -> Unit
+            inFloat -> musicManager.play(track)
+            s is GameState.Ready -> { previewingMusic = true; musicManager.play(track) }
+        }
+    }
+
+    /** Settings closed: if a pick was previewed on the menu, the menu's own music comes back. */
+    fun onSettingsClosed() {
+        if (!previewingMusic) return
+        previewingMusic = false
+        if (gameState is GameState.Ready) musicManager.play(MusicTrack.ADVENTURE)
+    }
+    /** 0..1, peaks on each beat of the Float music; the renderer swells bubbles with it. */
+    var beatPulse by mutableStateOf(0f)
+        private set
+    private var lastSpawnBeat = -1L
+
     var musicEnabled by mutableStateOf(true)
         private set
     var sfxVolume by mutableStateOf(AudioConfig.DEFAULT_SFX_VOLUME)
@@ -419,6 +458,16 @@ class GameViewModel(
             settingsRepository.sfxVolume.collect {
                 sfxVolume = it
                 soundManager.setSfxVolume(it)
+            }
+        }
+        if (com.ashwathai.bubbles.CaptureMode.music == null) viewModelScope.launch {
+            settingsRepository.floatMusic.collect { saved ->
+                val pick = MusicTrack.floatFromName(saved)
+                if (pick != floatMusic) {
+                    floatMusic = pick
+                    val s = gameState
+                    if (isFloat && !isBreathing && s is GameState.Playing) musicManager.play(pick)
+                }
             }
         }
         viewModelScope.launch {
@@ -607,7 +656,7 @@ class GameViewModel(
             bubblesPoppedThisLevel = 0,
             isZen = isZen
         )
-        musicManager.play(AudioConfig.trackForMode(isZen))
+        musicManager.play(AudioConfig.trackFor(isZen, breathing = false, floatPick = floatMusic))
         soundManager.playClick()
         startGameLoop()
     }
@@ -684,9 +733,21 @@ class GameViewModel(
 
         timeSinceLastSpawn += dt
         val isEndlessMode = mode != GameMode.ADVENTURE
+        // Float with a beat: bubbles arrive on the beat and every bubble swells a little on it.
+        val playing = musicManager.track
+        val beats = if (isFloat && musicEnabled && playing != null)
+            MusicBeats.beatsAt(musicManager.positionMs(), playing.bpm) else null
+        beatPulse = MusicBeats.pulse(beats)
+        val spawnDue = if (beats != null) {
+            val beat = kotlin.math.floor(beats).toLong()
+            val every = MusicBeats.beatsPerSpawn(playing!!.bpm)
+            val due = beat != lastSpawnBeat && beat % every == 0L
+            if (due) { lastSpawnBeat = beat; com.ashwathai.bubbles.CaptureMode.log("BEAT", "n=$beat pos=${musicManager.positionMs()}") }
+            due
+        } else timeSinceLastSpawn >= currentLevelConfig.spawnInterval
         if (
             !isBreathing &&
-            timeSinceLastSpawn >= currentLevelConfig.spawnInterval &&
+            spawnDue &&
             canSpawnBubbleUseCase(
                 bubblesOnBoard = bubbles.size,
                 maxBubbles = currentLevelConfig.maxBubbles,
@@ -1094,7 +1155,7 @@ class GameViewModel(
 
     fun goHome() {
         releaseBlownBubble()
-        stopBreathe()
+        stopBreathe(restoreMusic = false)
         reviewMomentIsSoap = false
         reviewMoment++
         revertPreviewSkin()
@@ -1103,7 +1164,7 @@ class GameViewModel(
         gameLoopJob?.cancel()
         gameState = GameState.Ready
         soundManager.playClick()
-        musicManager.play(AudioConfig.trackForMode(isZen = false))
+        musicManager.play(MusicTrack.ADVENTURE)
     }
 
     fun upgradePowerUp(key: String) {
@@ -1170,7 +1231,7 @@ class GameViewModel(
         when (gameState) {
             // Float is calm: no pause menu on return, it simply carries on drifting.
             is GameState.Paused -> if (isFloat) resumeGame(silent = true)
-            is GameState.Ready -> musicManager.play(AudioConfig.trackForMode(isZen = false))
+            is GameState.Ready -> musicManager.play(MusicTrack.ADVENTURE)
             else -> musicManager.resume()
         }
     }

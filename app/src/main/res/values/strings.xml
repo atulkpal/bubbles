@@ -37,6 +37,16 @@
     <string name="music">Music</string>
     <string name="effects_volume">Effects volume</string>
     <string name="music_volume">Music volume</string>
+    <string name="float_music">Float music</string>
+    <string name="float_music_help">Bubbles arrive on the beat. Breathe always plays Calm.</string>
+    <string name="track_lofi">Lo-fi</string>
+    <string name="track_house">House</string>
+    <string name="track_calm">Calm</string>
+    <string name="cd_track_selected">%1$s, selected</string>
+    <string name="music_credits">Music credits</string>
+    <string name="music_credits_ours">Lo-fi, House and Calm are made by Ashwath AI. Other songs, licensed CC BY 3.0:</string>
+    <string name="music_credit_line">%1$s by %2$s</string>
+    <string name="license">Licence</string>
     <string name="haptics">Haptics</string>
     <string name="reduced_motion">Reduced motion</string>
     <string name="premium">Premium</string>
