@@ -161,6 +161,8 @@ Welcome, Agent! This document is your single source of truth for understanding t
 - [x] Emulator QA + 23/23 UI tests — `docs/qa-1.5/QA-NOTES.md`
 - [x] 1.5.0 (code 8) approved by owner 11 Dec; release-build QA passed; sent to Play internal + production 11 Dec 2026, **live 11 Dec** (edit 08493490524243649480, `scripts/release_1_5.py`) with store sound line + size 19 MB in all 11 listings
 - Debug QA: `adb logcat -s HushpopMusic` shows each track switch; capture mode `--es music SONG_MONOTONY` logs BEAT events
+- [x] Reel v2 English + Hindi (`tools/video/make_reel_v2.py`, `--lang hi`) owner-approved 11 Dec, posted on @ashwathai by socials 11 Dec 20:30; 1.5.0 live on Play 11 Dec; Data safety deletion URL confirmed live
+- [ ] **Next, awaiting the owner's yes (proposed 11 Dec):** debug "director mode" that plays a scripted scene (bubble types, positions, paths, pop times, boss hits) in the real renderer → new 16:9 Play Store promo for 1.5 (the current one has rain, no music/beat) → 3 pilot trailers (boss fight, special-bubble chain, calm) → ~30 daily trailers EN+HI, socials plans the calendar. Rule: scripted, but only features the game really has
 
 ### Low Priority / Future
 - [x] **New Bubble Types:** Magnet, Ticking Bomb, Chaos, Ghost — 4 new special types with unique mechanics.
