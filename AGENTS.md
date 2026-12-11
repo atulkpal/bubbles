@@ -159,7 +159,7 @@ Welcome, Agent! This document is your single source of truth for understanding t
 - [x] Music picker in Settings (9 tracks: 3 code-made + 6 CC BY songs, owner-approved 11 Dec), remembered, previews on tap; rain bed removed
 - [x] Bubbles on the beat in Float (`MusicBeats`, audible-track clock); Breathe plays Calm; CC BY credits in About; Hindi
 - [x] Emulator QA + 23/23 UI tests — `docs/qa-1.5/QA-NOTES.md`
-- [x] 1.5.0 (code 8) approved by owner 11 Dec; release-build QA passed; sent to Play internal + production 11 Dec 2026 (edit 08493490524243649480, `scripts/release_1_5.py`) with store sound line + size 19 MB in all 11 listings
+- [x] 1.5.0 (code 8) approved by owner 11 Dec; release-build QA passed; sent to Play internal + production 11 Dec 2026, **live 11 Dec** (edit 08493490524243649480, `scripts/release_1_5.py`) with store sound line + size 19 MB in all 11 listings
 - Debug QA: `adb logcat -s HushpopMusic` shows each track switch; capture mode `--es music SONG_MONOTONY` logs BEAT events
 
 ### Low Priority / Future
