@@ -12,6 +12,7 @@ Usage:
 Requires: debug build installed on emulator-5554, ffmpeg, numpy.
 """
 import argparse
+import base64
 import io
 import os
 import re
@@ -101,6 +102,7 @@ def main():
     ap.add_argument("--skip", type=float, default=0.0, help="extra seconds to skip after the first pop")
     ap.add_argument("--style", default="LOFI", help="Float music for capture: LOFI, HOUSE, CALM or a SONG_ name (bed = that track, synced)")
     ap.add_argument("--breathe", action="store_true", help="record a Breathe session (no taps; clip starts at the flash)")
+    ap.add_argument("--script", default="", help="Director scene file (docs/DIRECTOR_MODE.md): the game performs it, no taps from here")
     ap.add_argument("--start-at-blow", type=float, default=-1, help="start the clip this many seconds before the hold (>=0)")
     a = ap.parse_args()
 
@@ -120,7 +122,8 @@ def main():
     time.sleep(0.8)
     adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "capture", "true", "--es", "soap", a.soap,
         *(["--ez", "breathe", "true"] if a.breathe else []),
-        *(["--es", "music", a.style] if a.style else []))
+        *(["--es", "music", a.style] if a.style else []),
+        *(["--es", "script", base64.b64encode(open(a.script, "rb").read()).decode()] if a.script else []))
     # Wait for the SYNC flash (cold start on the emulator can take several seconds),
     # then play; pops before the flash are ignored anyway.
     for _ in range(40):
@@ -130,7 +133,7 @@ def main():
     time.sleep(0.5)
     t0 = time.time()
     blew = a.blow_at <= 0 or a.breathe
-    while not a.breathe and time.time() - t0 < a.record - 5:
+    while not a.breathe and not a.script and time.time() - t0 < a.record - 5:
         el = time.time() - t0
         if not blew and el >= a.blow_at:
             # a still press (a swipe with movement gets cut short on a slow emulator): down, hold 2.4 s, up
@@ -175,7 +178,22 @@ def finish(a, work, video, log):
     pops = [(vt(t), extra) for n, t, extra in events if n == "POP"]
     after = [p for p in pops if p[0] > flash_end + 0.5]
     blow_starts = [vt(t) for n, t, _ in events if n == "BLOW_START"]
-    if a.start_at_blow >= 0 and blow_starts:
+    dir_start = [vt(t) for n, t, _ in events if n == "DIR_START"]
+    scale = 1.0
+    if a.script:
+        if not dir_start:
+            raise SystemExit("no DIR_START in log (scene failed to parse? see logcat)")
+        start = max(dir_start[-1], flash_end + 0.1) + a.skip  # scene time 0, past the white flash (+ --skip)
+        after = [p for p in pops if p[0] >= start]
+        # The emulator runs the game slower than real time (frame dt is capped), evenly. Fit device time
+        # against scene time and speed the picture up by that factor, so motion plays at true speed.
+        pts = [(float(re.search(r"at=([0-9.]+)", ex).group(1)), vt(t)) for n, t, ex in events
+               if n.startswith("DIR_") and "at=" in ex]
+        if len(pts) >= 2:
+            xs, ys2 = np.array([p[0] for p in pts]), np.array([p[1] for p in pts])
+            scale = max(1.0, float(np.polyfit(xs, ys2, 1)[0]))
+        print(f"scene time 0 = clip time {-a.skip:.2f}s; game ran at 1/{scale:.2f} speed, sped up to match")
+    elif a.start_at_blow >= 0 and blow_starts:
         start = max(flash_end + 0.3, blow_starts[0] - a.start_at_blow)
         print(f"hold at {blow_starts[0] - start:.2f}s into the clip (finger at 540,{1500 - 252} in the 1080x1920 crop)")
     elif a.breathe:
@@ -185,7 +203,7 @@ def finish(a, work, video, log):
             raise SystemExit("no pops after the flash")
         later = [p for p in after if p[0] >= after[0][0] + a.skip]
         start = later[0][0] + 0.06  # first frame already mid-pop
-    dur = min(a.cut, max(ts) - start - 0.2)
+    dur = min(a.cut, (max(ts) - start - 0.2) / scale)  # output seconds
 
     # ── soundtrack from the game's own files ──
     total = int((dur + 1.0) * SR)
@@ -194,12 +212,15 @@ def finish(a, work, video, log):
     release = decode("blow_release.ogg")
     blow = decode("blow_loop.ogg")
     for n, t, extra in events:
-        at = vt(t) - start
+        at = (vt(t) - start) / scale
         if n == "POP":
             m = dict(kv.split("=") for kv in extra.split())
             s = rate_shift(samples[int(m["sample"])], float(m["rate"])) * float(m.get("vol", 0.9))
         elif n == "BLOW_RELEASE":
             s = release * 0.8
+        elif n == "SFX":
+            m = dict(kv.split("=") for kv in extra.split())
+            s = rate_shift(decode(m["file"] + ".ogg"), float(m["rate"])) * float(m["vol"]) * 0.8
         else:
             continue
         i = int(at * SR)
@@ -207,8 +228,8 @@ def finish(a, work, video, log):
             continue
         seg = s[: total - i]
         mix[i:i + len(seg)] += seg
-    starts = [vt(t) - start for n, t, _ in events if n == "BLOW_START"]
-    stops = [vt(t) - start for n, t, _ in events if n == "BLOW_STOP"]
+    starts = [(vt(t) - start) / scale for n, t, _ in events if n == "BLOW_START"]
+    stops = [(vt(t) - start) / scale for n, t, _ in events if n == "BLOW_STOP"]
     for b0 in starts:
         b1 = min([s for s in stops if s > b0] or [b0 + 2.5])
         i0, i1 = int(max(0, b0) * SR), int(min(dur, b1) * SR)
@@ -243,7 +264,7 @@ def finish(a, work, video, log):
     os.makedirs(os.path.dirname(out), exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.3f}", "-i", video, "-i", wav,
                     "-t", f"{dur:.3f}", "-map", "0:v", "-map", "1:a",
-                    "-vf", "crop=1080:1920:0:252,fps=30,format=yuv420p",
+                    "-vf", f"setpts=(PTS-STARTPTS)/{scale:.4f},crop=1080:1920:0:252,fps=30,format=yuv420p",
                     "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-c:a", "aac", "-b:a", "192k",
                     "-movflags", "+faststart", out], check=True)
     print(f"wrote {out}  ({dur:.1f}s, {len(after)} pops, soap {a.soap})")

@@ -28,6 +28,9 @@ object CaptureMode {
     /** `--es music HOUSE`: Float music style for the capture (LOFI, HOUSE, CALM). */
     var music: String? = null
         private set
+    /** `--es script <base64>`: a Director scene (docs/DIRECTOR_MODE.md), started at the SYNC flash. */
+    var script: String? = null
+        private set
 
     fun readIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG || intent == null) return
@@ -36,6 +39,9 @@ object CaptureMode {
             soapId = intent.getStringExtra("soap")
             breathe = intent.getBooleanExtra("breathe", false)
             music = intent.getStringExtra("music")
+            script = intent.getStringExtra("script")?.let {
+                String(android.util.Base64.decode(it, android.util.Base64.DEFAULT), Charsets.UTF_8)
+            }
             log("START", "soap=${soapId ?: "default"}")
         }
     }

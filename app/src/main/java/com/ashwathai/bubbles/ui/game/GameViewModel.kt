@@ -54,6 +54,7 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 private enum class GameMode { ADVENTURE, ZEN }
@@ -524,23 +525,26 @@ class GameViewModel(
             return
         }
         val popped = handleTap(x, y, gameClockMs)
-        if (popped == 0 && isFloat && blowing == null) {
-            blowHeldSec = 0f
-            blowFingerX = x
-            blowFingerY = y
-            val r = BlowMechanics.startRadius(config)
-            blowing = Bubble(
-                id = System.nanoTime(),
-                x = x,
-                y = BlowMechanics.centerYAboveFinger(y, r),
-                radius = r,
-                color = activeSoap.palette.random(),
-                vx = 0f,
-                vy = 0f,
-                level = 0
-            )
-            soundManager.playBlowStart()
-        }
+        if (popped == 0 && isFloat && blowing == null) startBlowAt(x, y)
+    }
+
+    /** Begin blowing a bubble at a fingertip (world units). */
+    private fun startBlowAt(x: Float, y: Float) {
+        blowHeldSec = 0f
+        blowFingerX = x
+        blowFingerY = y
+        val r = BlowMechanics.startRadius(config)
+        blowing = Bubble(
+            id = System.nanoTime(),
+            x = x,
+            y = BlowMechanics.centerYAboveFinger(y, r),
+            radius = r,
+            color = activeSoap.palette.random(),
+            vx = 0f,
+            vy = 0f,
+            level = 0
+        )
+        soundManager.playBlowStart()
     }
 
     fun onPointerMove(offset: androidx.compose.ui.geometry.Offset) {
@@ -598,6 +602,76 @@ class GameViewModel(
             level = requestedLevel,
             highScore = scoreRepository.highScore.value
         )
+    }
+
+    // ---------------------------------------------------------------- Director mode (debug capture only)
+    // docs/DIRECTOR_MODE.md: a written scene the real game performs, for the store promo and trailers.
+    private var director: Director? = null
+    private val directorIds = HashMap<String, Long>()
+    private var directorBlowUntil = -1f
+
+    /** Called at the capture SYNC flash. Challenge scenes start their level; Float scenes start clean. */
+    fun startDirector(script: Director.Script) {
+        if (!com.ashwathai.bubbles.BuildConfig.DEBUG) return
+        script.challengeLevel?.let { startGame(it) } ?: run { if (!isFloat || gameState !is GameState.Playing) startZen() }
+        if (!script.gameSpawns) bubbles.clear()
+        directorIds.clear()
+        directorBlowUntil = -1f
+        director = Director(script)
+        com.ashwathai.bubbles.CaptureMode.log("DIR_START", "at=0 level=${script.challengeLevel ?: "float"} events=${script.events.size}")
+    }
+
+    private fun runDirector(d: Director, dt: Float) {
+        if (directorBlowUntil >= 0f && d.clock >= directorBlowUntil) {
+            directorBlowUntil = -1f
+            releaseBlownBubble()
+        }
+        for (e in d.due(dt)) when (e) {
+            is Director.Event.Spawn -> {
+                val palette = activeSoap.palette
+                val radius = e.r * config.minRadius
+                val b = Bubble(
+                    id = System.nanoTime(),
+                    x = e.x * width, y = e.y * height, radius = radius,
+                    color = com.ashwathai.bubbles.domain.usecase.specialColorFor(e.type)
+                        ?: palette[(e.colorIndex ?: Random.nextInt(palette.size)).mod(palette.size)],
+                    vx = e.vx * width, vy = e.vy * height,
+                    // size class from size, as the game does (level 0 = smallest, never splits)
+                    level = if (e.type == BubbleType.BOSS) 3 else ((radius - config.minRadius) / config.radiusStep).roundToInt().coerceIn(0, 3),
+                    bubbleType = e.type,
+                    health = e.hp ?: when (e.type) { BubbleType.BOSS -> 5; BubbleType.FROZEN -> 2; else -> 1 }
+                )
+                directorIds[e.id] = b.id
+                bubbles.add(b)
+                com.ashwathai.bubbles.CaptureMode.log("DIR_SPAWN", "at=${d.clock} id=${e.id} type=${e.type}")
+            }
+            is Director.Event.Tap -> {
+                val b = directorIds[e.id]?.let { id -> bubbles.firstOrNull { it.id == id } }
+                if (b == null) com.ashwathai.bubbles.CaptureMode.log("DIR_MISS", "at=${d.clock} id=${e.id}")
+                else {
+                    // Tap a visible part of THIS bubble (others drawn on top of it would take a centre tap).
+                    val top = { px: Float, py: Float -> bubbles.lastOrNull { kotlin.math.hypot(px - it.x, py - it.y) < it.radius + WorldScale.TOUCH_SLOP } }
+                    val spots = listOf(0f to 0f) + (0 until 12).flatMap { k ->
+                        val a = k * (Math.PI / 6).toFloat()
+                        listOf(0.5f, 0.85f).map { f -> kotlin.math.cos(a) * b.radius * f to kotlin.math.sin(a) * b.radius * f }
+                    }
+                    val spot = spots.firstOrNull { (dx, dy) -> top(b.x + dx, b.y + dy)?.id == b.id }
+                    if (spot == null) { bubbles.remove(b); bubbles.add(b) } // fully covered: bring it to the top
+                    val (dx, dy) = spot ?: (0f to 0f)
+                    com.ashwathai.bubbles.CaptureMode.log("DIR_TAP", "at=${d.clock} id=${e.id} x=${b.x / width} y=${b.y / height}")
+                    handleTap(b.x + dx, b.y + dy, gameClockMs)
+                }
+            }
+            is Director.Event.TapAt -> {
+                com.ashwathai.bubbles.CaptureMode.log("DIR_TAP", "at=${d.clock} x=${e.x} y=${e.y}")
+                handleTap(e.x * width, e.y * height, gameClockMs)
+            }
+            is Director.Event.Blow -> {
+                com.ashwathai.bubbles.CaptureMode.log("DIR_BLOW", "at=${d.clock} x=${e.x} y=${e.y} hold=${e.holdSec}")
+                if (blowing == null) startBlowAt(e.x * width, e.y * height) // never pops what is under the finger
+                directorBlowUntil = d.clock + e.holdSec
+            }
+        }
     }
 
     fun startZen() {
@@ -711,10 +785,11 @@ class GameViewModel(
         }
 
         gameClock.advance(dt)
+        director?.let { runDirector(it, dt) }
         val isFrozen = freezeEndTime > gameClockMs
         val slowMoFactor = if (slowMoEndTime > gameClockMs) 0.25f else 1f
 
-        if (mode != GameMode.ZEN) {
+        if (mode != GameMode.ZEN && director == null) {
             levelTimeRemaining -= dt
             if (levelTimeRemaining <= 0f) {
                 levelTimeRemaining = 0f
@@ -747,6 +822,7 @@ class GameViewModel(
         } else timeSinceLastSpawn >= currentLevelConfig.spawnInterval
         if (
             !isBreathing &&
+            (director?.script?.gameSpawns ?: true) &&
             spawnDue &&
             canSpawnBubbleUseCase(
                 bubblesOnBoard = bubbles.size,
@@ -791,7 +867,7 @@ class GameViewModel(
         checkPowerUpExpiration()
 
         if (
-            mode == GameMode.ADVENTURE &&
+            mode == GameMode.ADVENTURE && director == null &&
             checkLevelCompleteUseCase(
                 bubbles.toList(),
                 totalBubblesToSpawn = currentLevelConfig.maxBubbles,

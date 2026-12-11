@@ -1,0 +1,14 @@
+# Pilot trailer 1: the boss. Challenge level 3 (the first boss level).
+mode challenge 3
+spawns off
+0.2 spawn n1 NORMAL x=0.22 y=0.70 r=1.1 vx=0.03 vy=-0.02 c=0
+0.2 spawn n2 NORMAL x=0.78 y=0.74 r=1.0 vx=-0.03 vy=-0.025 c=2
+0.2 spawn n3 NORMAL x=0.50 y=0.85 r=1.2 vx=0.01 vy=-0.03 c=4
+0.6 spawn boss BOSS x=0.40 y=0.34 r=2.6 vx=-0.008 vy=0.01 hp=5
+1.6 tap boss
+2.4 tap boss
+3.0 tap n1
+3.3 tap boss
+4.1 tap boss
+4.6 tap n2
+5.4 tap boss

@@ -115,38 +115,49 @@ class SoundManager(private val context: Context) {
     }
 
     fun playPop() {
-        play(popSounds[Random.nextInt(3)], 1f, 0.9f + Random.nextFloat() * 0.25f)
+        val i = Random.nextInt(3)
+        val rate = 0.9f + Random.nextFloat() * 0.25f
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=pop${i + 1} rate=$rate vol=1.0")
+        play(popSounds[i], 1f, rate)
     }
 
     fun playBigPop() {
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=bigpop rate=0.7 vol=1")
         play(bigPopSound, 1f, 0.7f)
     }
 
     fun playSplit() {
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=split rate=1 vol=0.7")
         play(splitSound, 0.7f, 1f)
     }
 
     fun playPowerUp() {
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=powerup rate=1.2 vol=1")
         play(powerUpSound, 1f, 1.2f)
     }
 
     fun playCombo() {
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=combo rate=1.4 vol=1")
         play(comboSound, 1f, 1.4f)
     }
 
     fun playBoss() {
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=boss rate=0.6 vol=1")
         play(bossSound, 1f, 0.6f)
     }
 
     fun playCrack() {
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=crack rate=0.8 vol=0.8")
         play(crackSound, 0.8f, 0.8f)
     }
 
     fun playCoin() {
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=coin rate=1.6 vol=0.9")
         play(coinSound, 0.9f, 1.6f)
     }
 
     fun playLevelUp() {
+        com.ashwathai.bubbles.CaptureMode.log("SFX", "file=levelup rate=1 vol=1")
         play(levelUpSound, 1f, 1f)
     }
 

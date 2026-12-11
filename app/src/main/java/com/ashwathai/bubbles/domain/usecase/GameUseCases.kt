@@ -54,6 +54,19 @@ private val TICKING_BOMB_COLOR = Color(0xFFFF5722)
 private val CHAOS_COLOR = Color(0xFF9C27B0)
 private val GHOST_COLOR = Color(0xFFB3E5FC)
 
+/** The fixed colour of a special bubble type; null for NORMAL (which takes a soap colour). Used by Director. */
+internal fun specialColorFor(type: BubbleType): Color? = when (type) {
+    BubbleType.BOMB -> BOMB_COLOR
+    BubbleType.RAINBOW -> RAINBOW_COLOR
+    BubbleType.FROZEN -> FROZEN_COLOR
+    BubbleType.BOSS -> BOSS_COLOR
+    BubbleType.MAGNET -> MAGNET_COLOR
+    BubbleType.TICKING_BOMB -> TICKING_BOMB_COLOR
+    BubbleType.CHAOS -> CHAOS_COLOR
+    BubbleType.GHOST -> GHOST_COLOR
+    BubbleType.NORMAL -> null
+}
+
 class SpawnBubblesUseCase {
 
     operator fun invoke(

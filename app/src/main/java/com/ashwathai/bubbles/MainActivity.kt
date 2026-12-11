@@ -232,7 +232,10 @@ class MainActivity : ComponentActivity() {
             BubblesTheme {
                 Box(Modifier.fillMaxSize()) {
                     BubbleScreen(gameViewModel)
-                    if (CaptureMode.enabled) CaptureSyncFlash(onSynced = { if (CaptureMode.breathe) gameViewModel.startBreathe(1) })
+                    if (CaptureMode.enabled) CaptureSyncFlash(onSynced = {
+                        if (CaptureMode.breathe) gameViewModel.startBreathe(1)
+                        CaptureMode.script?.let { gameViewModel.startDirector(com.ashwathai.bubbles.ui.game.Director.parse(it)) }
+                    })
                 }
             }
         }
@@ -579,7 +582,7 @@ fun BubbleScreen(gameViewModel: GameViewModel) {
         gameViewModel.breatheSummary?.let { breaths ->
             BreatheSummaryChip(breaths = breaths, onDismiss = { gameViewModel.dismissBreatheSummary() })
         }
-        gameViewModel.newSoapUnlocked?.let { soap ->
+        if (!CaptureMode.enabled) gameViewModel.newSoapUnlocked?.let { soap ->
             SoapUnlockedChip(soap = soap, onDismiss = { gameViewModel.dismissSoapChip() })
         }
 
@@ -991,7 +994,7 @@ fun GameScreen(
             }
         }
 
-        if (!isZen) Box(
+        if (!isZen && !CaptureMode.enabled) Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.TopEnd
         ) {

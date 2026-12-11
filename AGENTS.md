@@ -163,6 +163,8 @@ Welcome, Agent! This document is your single source of truth for understanding t
 - Debug QA: `adb logcat -s HushpopMusic` shows each track switch; capture mode `--es music SONG_MONOTONY` logs BEAT events
 - [x] Reel v2 English + Hindi (`tools/video/make_reel_v2.py`, `--lang hi`) owner-approved 11 Dec, posted on @ashwathai by socials 11 Dec 20:30; 1.5.0 live on Play 11 Dec; Data safety deletion URL confirmed live
 - [ ] **Next, owner said YES via PA 11 Dec (make the videos first; a board meeting PA+socials+SEO+HOME+bubbles then decides how to run them; tell PA "videos ready"; uploads need the owner's own words here; Play promo → AshwathAI YouTube unlisted; never @atul.makes):** debug "director mode" that plays a scripted scene (bubble types, positions, paths, pop times, boss hits) in the real renderer → new 16:9 Play Store promo for 1.5 (the current one has rain, no music/beat) → 3 pilot trailers (boss fight, special-bubble chain, calm) → ~30 daily trailers EN+HI, socials plans the calendar. Rule: scripted, but only features the game really has
+  - [x] Built 11 Dec: debug director mode (`ui/game/Director.kt`, `docs/DIRECTOR_MODE.md`, `DirectorTest`), `make_short.py --script`, `tools/video/make_trailer.py`, `tools/video/make_store_promo.py`; store promo `promo-video/hushpop-promo-1.5-16x9.mp4` + pilots in `play-listing-assets/hushpop/trailers/` (README). Awaiting the owner's watch + the board meeting
+  - [ ] Game bug seen in a take: the "Boss down! +N" word runs off the right edge when the boss is right of centre (fix in the next app update)
 
 ### Low Priority / Future
 - [x] **New Bubble Types:** Magnet, Ticking Bomb, Chaos, Ghost — 4 new special types with unique mechanics.
