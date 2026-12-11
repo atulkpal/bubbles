@@ -101,6 +101,7 @@ def main():
     ap.add_argument("--skip", type=float, default=0.0, help="extra seconds to skip after the first pop")
     ap.add_argument("--style", default="LOFI", help="Float music for capture: LOFI, HOUSE, CALM or a SONG_ name (bed = that track, synced)")
     ap.add_argument("--breathe", action="store_true", help="record a Breathe session (no taps; clip starts at the flash)")
+    ap.add_argument("--start-at-blow", type=float, default=-1, help="start the clip this many seconds before the hold (>=0)")
     a = ap.parse_args()
 
     os.environ["MSYS_NO_PATHCONV"] = "1"
@@ -132,7 +133,10 @@ def main():
     while not a.breathe and time.time() - t0 < a.record - 5:
         el = time.time() - t0
         if not blew and el >= a.blow_at:
-            adb("shell", "input", "swipe", "540", "1500", "560", "1470", "2300")
+            # a still press (a swipe with movement gets cut short on a slow emulator): down, hold 2.4 s, up
+            adb("shell", "input", "motionevent", "DOWN", "540", "1500")
+            time.sleep(2.4)
+            adb("shell", "input", "motionevent", "UP", "540", "1500")
             blew = True
             continue
         for x, y in bubble_targets(screenshot(), 3):
@@ -170,7 +174,11 @@ def finish(a, work, video, log):
 
     pops = [(vt(t), extra) for n, t, extra in events if n == "POP"]
     after = [p for p in pops if p[0] > flash_end + 0.5]
-    if a.breathe:
+    blow_starts = [vt(t) for n, t, _ in events if n == "BLOW_START"]
+    if a.start_at_blow >= 0 and blow_starts:
+        start = max(flash_end + 0.3, blow_starts[0] - a.start_at_blow)
+        print(f"hold at {blow_starts[0] - start:.2f}s into the clip (finger at 540,{1500 - 252} in the 1080x1920 crop)")
+    elif a.breathe:
         start = flash_end + 0.4 + a.skip  # Breathe: begin with the first inhale
     else:
         if not after:

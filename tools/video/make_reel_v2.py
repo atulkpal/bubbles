@@ -34,7 +34,7 @@ MARK = "C:/Users/Atul/projects/HOME/brand/logo/final/png/mark-on-light-512.png"
 SHOTS = [
     (0, 3, os.path.join(CLIPS, "a-lavender-pops.mp4"), 0.0),
     (3, 9, os.path.join(CLIPS, "c-marigold-pops.mp4"), 1.5),
-    (9, 15, os.path.join(CLIPS, "b-monsoon-blow.mp4"), 3.5),
+    (9, 15, os.path.join(CLIPS, "e-monsoon-blow-hold.mp4"), 0.0),  # re-recorded 11 Dec: still 2.9 s hold
     (15, 21, DEMO, 0.914),          # demo pos 8.086 + 0.914 = 9.0 s into music_lofi = a bar line
     (21, 30, os.path.join(CLIPS, "d-seaglass-breathe.mp4"), 0.0),
 ]
@@ -43,10 +43,10 @@ BED_START = 42.0  # music_lofi position at reel 0: 42 + 15 = 57 = 9.0 (mod 48) -
 POPS = {
     0: [0.19, 1.95, 2.32],
     1: [1.86, 2.15, 3.83, 5.6, 7.35],
-    2: [3.75, 4.12],
+    2: [],  # no pops in this shot's 6 s (capture log)
 }
-BLOW = (4.8, 7.1)       # source seconds of the hold in b-monsoon-blow (finger at 550,1485)
-FINGER = (550, 1485)
+BLOW = (1.2, 4.06)      # source seconds of the hold in e-monsoon-blow-hold (BLOW_START/STOP in the capture log)
+FINGER = (540, 1248)    # adb press at 540,1500 on screen = 540,1248 in the 1080x1920 crop
 VOICE_AT = [0.15, 3.1, 10.0, 15.3, 21.3, 27.2]
 
 # text: (start, end, lines, marigold words, y-centre)
