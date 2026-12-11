@@ -66,6 +66,62 @@ F_FOOT = ImageFont.truetype(os.path.join(FONTS, "Bricolage-800.ttf"), 40)
 F500 = ImageFont.truetype(os.path.join(FONTS, "Bricolage-500.ttf"), 46)
 F_LABEL = ImageFont.truetype(os.path.join(FONTS, "Bricolage-500.ttf"), 28)
 
+# ---------------------------------------------------------------- Hindi version (owner, 11 Dec 2026)
+# Script written for Hindi (not translated), voice A = hi-female-story on Fish s3 (audition
+# _studio/voices/auditions/2026-12-11-hushpop-hindi, round 2). PIL here has no complex-script shaping (no raqm), so the
+# Hindi pills and end-card lines are drawn by a headless browser (Playwright) and laid on as images.
+LANG = "en"
+HI_TEXT = [
+    (0.15, 3.0, ["जब दिमाग़ में", "बहुत शोर हो"], ["शोर"], 430),
+    (3.0, 6.0, ["असली जैसे बुलबुले"], [], 420),
+    (6.0, 9.0, ["छूते ही, धीरे से पॉप"], ["धीरे"], 420),
+    (9.0, 15.0, ["अपना बुलबुला खुद फुलाइए"], ["खुद"], 420),
+    (15.0, 21.0, ["बुलबुले, गाने की beat पर"], ["beat"], 420),
+    (21.0, 27.0, ["साँस लीजिए · 1 · 3 · 5 मिनट"], [], 1660),
+]
+HI_VOICE_AT = [0.15, 3.1, 9.9, 15.2, 21.2, 26.9]
+HI_FONT = "C:/Users/Atul/projects/socials/founder/posts/hushpop-launch/assets/fonts/Mukta-ExtraBold.ttf"
+BRIC = "C:/Users/Atul/projects/socials/founder/posts/hushpop-launch/assets/fonts/Bricolage-800.ttf"
+HI_PNG = {}  # block index -> list of line images; "end" -> end-card text image
+
+
+def prerender_hindi():
+    from playwright.sync_api import sync_playwright
+    import base64
+    def b64(f):
+        return base64.b64encode(open(f, "rb").read()).decode()
+    # file:// fonts are blocked on an about:blank page, so embed them
+    css = f"""@font-face{{font-family:Mukta;src:url(data:font/ttf;base64,{b64(HI_FONT)})}}
+@font-face{{font-family:Bric;src:url(data:font/ttf;base64,{b64(BRIC)})}}
+body{{margin:0;background:transparent}}
+.pill{{display:inline-block;background:rgba(14,124,140,.94);color:#F5EEDF;font:800 80px/118px Mukta,Bric;padding:0 44px;
+border-radius:999px;box-shadow:0 18px 44px rgba(21,40,42,.25);white-space:nowrap;margin:20px 50px 30px}}
+.acc{{color:#F2A900}}
+.end{{width:1080px;text-align:center;color:#15282A;padding:10px 0}}
+.t{{font:800 150px/1.1 Bric}} .s .play{{font-family:Bric}} .s{{font:800 72px/1.3 Mukta,Bric}} .m{{font:500 48px/1.4 Mukta,Bric;opacity:.8}}
+.play{{color:#F2A900;font-family:Bric}}"""
+    import io
+    with sync_playwright() as pw:
+        b = pw.chromium.launch(channel="chrome")
+        pg = b.new_page(viewport={"width": 1080, "height": 600})
+        for i, (_, _, lines, accent, _) in enumerate(HI_TEXT):
+            imgs = []
+            for ln in lines:
+                words = "".join(f'<span class="acc">{w}</span> ' if w in accent else f"{w} " for w in ln.split(" ")).strip()
+                pg.set_content(f"<style>{css}</style><span class='pill' id='p'>{words}</span>")
+                pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(100)
+                png = pg.locator("#p").screenshot(omit_background=True)
+                im = Image.open(io.BytesIO(png)).convert("RGBA")
+                # the element shot clips the shadow; draw a soft one again under it
+                imgs.append(im)
+            HI_PNG[i] = imgs
+        pg.set_content(f"<style>{css}</style><div class='end' id='e'><div class='t'>Hushpop</div>"
+                       f"<div class='s'>Google <span class='play'>Play</span> पर free</div>"
+                       f"<div class='m'>हिंदी · offline · link in bio</div></div>")
+        pg.evaluate('document.fonts.ready'); pg.wait_for_timeout(100)
+        HI_PNG["end"] = Image.open(io.BytesIO(pg.locator("#e").screenshot(omit_background=True))).convert("RGBA")
+        b.close()
+
 
 def ease(x):
     x = min(1.0, max(0.0, x))
@@ -103,7 +159,34 @@ def pill_line(lay, cx, y, words, accent, font, reveal):
         x += wd + space
 
 
+def text_layer_hi(t):
+    for i, (s, e, lines, accent, yc) in enumerate(HI_TEXT):
+        if s <= t < e:
+            a_in = ease((t - s) / 0.35)
+            alpha = min(a_in, ease((e - t) / 0.2))
+            lay = Image.new("RGBA", (W, H))
+            lh = 134
+            y0 = yc - lh * (len(lines) - 1) / 2 + 16 * (1 - a_in)
+            for j, im in enumerate(HI_PNG[i]):
+                reveal = ease((t - s - 0.06 * j) / 0.4)
+                if reveal <= 0:
+                    continue
+                cut = im.crop((0, 0, max(1, int(im.width * reveal)), im.height))
+                sh = Image.new("RGBA", (W, H))
+                x, y = int(W / 2 - im.width / 2), int(y0 + j * lh - im.height / 2)
+                ImageDraw.Draw(sh).rounded_rectangle((x, y + 18, x + cut.width, y + im.height + 18), radius=59,
+                                                     fill=INK + (60,))
+                lay.alpha_composite(sh.filter(ImageFilter.GaussianBlur(22)))
+                lay.alpha_composite(cut, (x, y))
+            if alpha < 1:
+                lay.putalpha(lay.getchannel("A").point(lambda v: int(v * alpha)))
+            return lay
+    return None
+
+
 def text_layer(t):
+    if LANG == "hi":
+        return text_layer_hi(t)
     for s, e, lines, accent, yc in TEXT:
         if s <= t < e:
             a_in = ease((t - s) / 0.35)
@@ -194,12 +277,11 @@ def end_card(img, t):
     d.ellipse((W / 2 - sun_r - 26, -sun_r - 26, W / 2 + sun_r + 26, sun_r + 26), outline=MUSTARD + (255,), width=4)
     d.ellipse((W / 2 - sun_r, -sun_r, W / 2 + sun_r, sun_r), fill=MUSTARD + (255,))
     card.alpha_composite(_mark, (int(W / 2 - 75), 60))
-    d.text((W / 2, 820), "Hushpop", font=F_TITLE, fill=INK + (255,), anchor="mm")
-    sub = "Free on Google "
-    sw = F_SUB.getlength(sub + "Play")
-    d.text((W / 2 - sw / 2, 960), sub, font=F_SUB, fill=INK + (255,), anchor="lm")
-    d.text((W / 2 - sw / 2 + F_SUB.getlength(sub), 960), "Play", font=F_SUB, fill=MUSTARD + (255,), anchor="lm")
-    d.text((W / 2, 1060), "Hindi · offline · link in bio", font=F500, fill=INK + (200,), anchor="mm")
+    if LANG == "hi":
+        e = HI_PNG["end"]
+        card.alpha_composite(e, (int(W / 2 - e.width / 2), int(940 - e.height / 2)))
+    else:
+        _end_text_en(d)
     w = ease((t - 27.6) / 0.5)
     if w > 0:
         d.rectangle((0, H - 440, W * w, H), fill=TEAL + (255,))
@@ -208,6 +290,15 @@ def end_card(img, t):
             d.text((W / 2, H - 260), "@ashwathai · built in India", font=F_FOOT, fill=CREAM + (fa,), anchor="mm")
     card.putalpha(card.getchannel("A").point(lambda v: int(v * k)))
     return Image.alpha_composite(img, card)
+
+
+def _end_text_en(d):
+    d.text((W / 2, 820), "Hushpop", font=F_TITLE, fill=INK + (255,), anchor="mm")
+    sub = "Free on Google "
+    sw = F_SUB.getlength(sub + "Play")
+    d.text((W / 2 - sw / 2, 960), sub, font=F_SUB, fill=INK + (255,), anchor="lm")
+    d.text((W / 2 - sw / 2 + F_SUB.getlength(sub), 960), "Play", font=F_SUB, fill=MUSTARD + (255,), anchor="lm")
+    d.text((W / 2, 1060), "Hindi · offline · link in bio", font=F500, fill=INK + (200,), anchor="mm")
 
 
 def last_pop_centre():
@@ -353,7 +444,13 @@ def audio(voice_dir, wav_out):
 
 
 def main():
+    global LANG, VOICE_AT
     voice_dir, out = sys.argv[1], sys.argv[2]
+    if "--lang" in sys.argv and sys.argv[sys.argv.index("--lang") + 1] == "hi":
+        LANG, VOICE_AT = "hi", HI_VOICE_AT
+        # Breathe re-recorded with the app in Hindi; its cycle runs 1.5 s later, so start 1.5 s in
+        SHOTS[4] = (21, 30, os.path.join(CLIPS, "d-seaglass-breathe-hi.mp4"), 1.5)
+        prerender_hindi()
     frames = sys.argv[sys.argv.index("--frames") + 1] if "--frames" in sys.argv else None
     if frames:
         os.makedirs(frames, exist_ok=True)
