@@ -87,6 +87,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -1406,13 +1407,22 @@ fun PopMessageView(msg: PopMessage, pxPerWorld: Float = 1f) {
                 blurRadius = 8f
             )
         ),
+        softWrap = false,
         modifier = Modifier
-            .offset {
-                IntOffset((msg.x * pxPerWorld).roundToInt() - 50.dp.roundToPx(), (msg.y * pxPerWorld).roundToInt())
+            // Keep the whole word on screen ("Boss down! +180" used to run off the right edge).
+            .layout { measurable, constraints ->
+                val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity))
+                val screenW = if (constraints.hasBoundedWidth) constraints.maxWidth else p.width
+                val x = popWordLeft((msg.x * pxPerWorld).roundToInt() - 50.dp.roundToPx(), p.width, screenW, 12.dp.roundToPx())
+                layout(screenW, p.height) { p.place(x, (msg.y * pxPerWorld).roundToInt()) }
             }
             .rotate(msg.rotation)
     )
 }
+
+/** Left edge for a pop word: as wanted, but never past either side of the screen (with [margin]). */
+internal fun popWordLeft(wanted: Int, width: Int, screenW: Int, margin: Int): Int =
+    if (width + 2 * margin >= screenW) ((screenW - width) / 2) else wanted.coerceIn(margin, screenW - width - margin)
 
 fun DrawScope.drawParticle(particle: Particle, reducedMotion: Boolean) {
     if (reducedMotion && particle.alpha > 0.4f) return
