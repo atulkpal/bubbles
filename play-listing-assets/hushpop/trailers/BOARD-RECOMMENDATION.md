@@ -1,4 +1,4 @@
-# Hushpop trailers · bubbles' recommendation for the board meeting (Sat 12 Dec 2026, 17:00)
+# Hushpop trailers · bubbles' recommendation for the board meeting (Mon 14 Dec 2026, 15:00; moved from Sat 12 Dec)
 
 **Recommendation.** Run daily trailers for 30 days, but as a 10-day test first, with t2-chain's style as the backbone:
 - **chain** style about 4 days in 7: no voice, works muted, needs no language, loops well
